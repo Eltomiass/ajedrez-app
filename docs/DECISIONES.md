@@ -26,7 +26,7 @@ Formato: número, fecha, decisión, por qué, alternativas descartadas.
 ## D-008 (2026-12-19) — Codex en Windows necesita `windows.sandbox="unelevated"`
 - **Problema:** sin ese ajuste, Codex pide aprobación para cada comando y, al correr sin ventana (plugin o `codex exec`), falla con `Rejected("approval request failed")`.
 - **Solución actual:** lanzar Codex con `codex exec --sandbox workspace-write -c 'windows.sandbox="unelevated"' -` (el prompt va por la entrada estándar). Dentro del sandbox, `.git` es de solo lectura: **Codex no hace commits**; Claude revisa y hace el commit.
-- **Pendiente:** si el usuario lo aprueba, agregar `[windows] sandbox = "unelevated"` a `~/.codex/config.toml` para que funcione también `/codex:rescue`.
+- **Resuelto (2026-12-19):** con aprobación del usuario se agregó `[windows] sandbox = "unelevated"` a `~/.codex/config.toml` (respaldo en `config.toml.bak-2026-12-19`). Ya funciona `/codex:rescue` con `--write` sin pasar el ajuste a mano. Sigue valiendo: `.git` es de solo lectura para Codex, así que Claude hace los commits.
 
 ## D-005 (2026-12-19) — Separar lógica y UI
 - **Por qué:** `game/`, `engine/` y `teacher/` sin React, para poder probarlos solos y para que Claude (lógica) y Codex (UI) no choquen en los mismos archivos.
