@@ -63,6 +63,8 @@ export function usePersistentGame(
   useEffect(() => {
     if (!ready) return;
     if (recordRef.current === null && snapshot.history.length === 0) return;
+    // Si las jugadas no cambiaron (p. ej. al abrir una partida), no guardar: así no cambia su fecha.
+    if (recordRef.current && recordRef.current.moves.join(' ') === movesKey) return;
     const record = recordRef.current ? updateSavedGame(recordRef.current, game) : createSavedGame(game);
     recordRef.current = record;
     saveGame(record)
