@@ -8,6 +8,7 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 ## En curso
 
 ## Hecho
+- [F6-04] Interfaz de Maia: rival humano, motor en el visor y notas humanas del profesor — **Codex**
 - [F6-03] Logo que lleva al inicio en todas las páginas — **Codex**
 - [F2-04] Juego de piezas «Sombrero de paja» (rey personalizado) — **Codex**
 - [F2-03] Revisión cruzada final (Codex revisó fases 2–6; 4 hallazgos corregidos por Claude) — **Codex/Claude**

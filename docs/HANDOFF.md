@@ -4,6 +4,13 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (Maia en la interfaz)
+- Hice el selector de rival, el progreso y reintento de carga, el cambio a Stockfish nivel 3, el visor con probabilidades y flecha y las notas del profesor. Pasaron TypeScript, 107 pruebas y el build PWA.
+- Falta que Claude revise y haga el commit. Queda comprobar en celular la descarga inicial y la reutilización sin conexión con el modelo real.
+- Ojo con el Elo. El visor propone el más cercano de la lista y el profesor usa el del usuario si existe. Las pruebas simulan Maia. El cambio de rival conserva la partida mediante persist.open y saveGame.
+
+---
+
 ## 2026-12-19 — Codex (logo y rey sombrero de paja)
 - Hice el logo de inicio en las siete páginas, los dos reyes SVG, la vista previa y las pruebas. TypeScript, las 96 pruebas y la compilación pasaron.
 - Falta que Claude revise los dibujos en docs/preview-straw-hat.html y haga el commit.
