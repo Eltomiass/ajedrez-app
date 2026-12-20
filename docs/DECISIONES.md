@@ -15,5 +15,13 @@ Formato: número, fecha, decisión, por qué, alternativas descartadas.
 ## D-004 (2026-12-19) — Stockfish en WebAssembly (fase 4)
 - **Por qué:** el motor gratuito más fuerte; corre en el navegador sin servidor, también sin internet.
 
+## D-006 (2026-12-19) — Sin ESLint/Prettier por ahora
+- **Por qué:** TypeScript en modo estricto ya atrapa la mayoría de errores; menos configuración para empezar. Se puede agregar después.
+- **Nota:** `npm audit` marca 4 avisos "moderados" en `vite-plugin-pwa` → `workbox-build` → `minimatch`. Solo se usan al **compilar**, no llegan a la app. Se revisa al actualizar el plugin.
+
+## D-007 (2026-12-19) — `ChessGame` es la única puerta a chess.js
+- **Por qué:** la UI solo usa `src/game` (tipos propios + `ChessGame`) y el hook `src/app/useChessGame.ts`. Las partidas se guardan como lista de jugadas **UCI** (`e2e4`, `e7e8q`): compacto y es lo que entiende Stockfish.
+- `play()` devuelve `null` en vez de lanzar error si la jugada es ilegal; coronación sin pieza = dama.
+
 ## D-005 (2026-12-19) — Separar lógica y UI
 - **Por qué:** `game/`, `engine/` y `teacher/` sin React, para poder probarlos solos y para que Claude (lógica) y Codex (UI) no choquen en los mismos archivos.
