@@ -1,15 +1,16 @@
-# Tareas
+﻿# Tareas
 
 Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/terminar.
 
 ## Pendiente
-- [F2-02] Juegos de piezas SVG propios + pantalla "Apariencia" + integrar tema en el tablero — **Codex**
 - [F2-03] Revisión cruzada fase 2 — **Claude/Codex**
 
 ## En curso
-- [F2-01] Modelo de temas, temas predefinidos, guardado (DB v2 `pieceSets`), `ThemeProvider` — **Claude**
+- [F2-02] Juegos de piezas SVG propios + pantalla "Apariencia" + integrar tema en el tablero — **Codex**
+- [F3-01] Lógica de importación chess.com/PGN — **Claude**
 
 ## Hecho
+- [F2-01] Modelo de temas, temas predefinidos, guardado (DB v2 `pieceSets`), `ThemeProvider` — **Claude**
 - [F0-01] Plugin de Codex instalado y verificado — **Claude**
 - [F0-02] Repositorio Git y archivos de coordinación — **Claude**
 - [F1-01] Proyecto Vite + React + TS + Vitest (sin ESLint, ver D-006) — **Claude**
