@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (F3-02)
+- **Hice** la importación desde chess.com y PGN, los filtros y la paginación de Mis partidas, el visor de solo lectura y pruebas de formato. Pasaron TypeScript y el build PWA.
+- **Falta** comprobar en navegador y celular la descarga real, la cancelación y el visor. Claude tiene disponible el espacio `analysis-slot` para la fase 4.
+- **Ojo con** la prueba de cancelación de `src/engine/engine.test.ts:56`. Agotó los 5 segundos incluso con un solo trabajador. Con `--pool=threads` pasaron 66 de 67 pruebas. Sin esa opción el entorno bloqueó los procesos con `spawn EPERM`. El guardado solo detecta duplicados por URL. Sin cambios en el motor ni commits.
+
 ## 2026-12-19 — Codex (F2-02)
 - **Hice** los juegos SVG Moderno y Clásico, la pantalla Apariencia con vista previa, colores y carga de juegos propios, y la integración en el tablero, el arrastre y la coronación. Pasaron TypeScript, las 53 pruebas y el build PWA.
 - **Falta** la revisión cruzada F2-03 y comprobar en navegador y celular la carga, el arrastre y la coronación.

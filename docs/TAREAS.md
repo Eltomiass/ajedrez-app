@@ -1,4 +1,4 @@
-﻿# Tareas
+# Tareas
 
 Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/terminar.
 
@@ -8,11 +8,11 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 - [F5-02] UI del modo profesor y ejercicios — **Codex**
 
 ## En curso
-- [F3-02] UI: pantalla Importar, filtros en Mis partidas, visor de partidas — **Codex**
 - [F4-01] Almacén de análisis (DB v4), hook `useEngine`/análisis de partida — **Claude**
 - [F5-01] Lógica del modo profesor: clasificación, explicaciones, ejercicios — **Claude**
 
 ## Hecho
+- [F3-02] UI: pantalla Importar, filtros en Mis partidas, visor de partidas — **Codex**
 - [F3-01] Lógica de importación chess.com/PGN (`src/import/`, DB v3) — **Claude**
 - [F4-00] Motor Stockfish 19 lite WASM + `Engine` UCI + `analyzeGame` (`src/engine/`) — **Claude**
 - [F2-02] Juegos de piezas SVG propios + pantalla "Apariencia" + integrar tema en el tablero — **Codex**
