@@ -61,6 +61,9 @@ export interface NewGameInfo {
   black?: string;
   source?: SavedGame['source'];
   sourceInfo?: Record<string, string>;
+  /** Tu color (por ejemplo al jugar contra la máquina): así el profesor sabe qué jugadas son tuyas. */
+  userColor?: SavedGame['userColor'];
+  timeClass?: string;
 }
 
 /** Crea el registro para guardar una partida nueva (todavía no la guarda). */
@@ -77,12 +80,19 @@ export function createSavedGame(game: ChessGame, info: NewGameInfo = {}): SavedG
     result: game.result(),
     source: info.source ?? 'local',
     sourceInfo: info.sourceInfo,
+    userColor: info.userColor,
+    timeClass: info.timeClass,
   };
 }
 
-/** Copia el estado actual de `game` en un registro existente (mantiene id y nombres). */
+/**
+ * Copia el estado actual de `game` en un registro existente (mantiene id y nombres).
+ * Si la partida terminó por algo que el tablero no ve (tiempo, abandono), se conserva ese resultado.
+ */
 export function updateSavedGame(saved: SavedGame, game: ChessGame): SavedGame {
-  return { ...saved, startFen: game.initialFen, moves: game.uciMoves(), result: game.result() };
+  const boardResult = game.result();
+  const result = boardResult === '*' && saved.termination ? saved.result : boardResult;
+  return { ...saved, startFen: game.initialFen, moves: game.uciMoves(), result };
 }
 
 /** Reconstruye la partida jugable a partir de lo guardado. */
