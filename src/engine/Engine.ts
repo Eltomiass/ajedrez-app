@@ -1,8 +1,8 @@
 import { parseBestMove, parseInfo, toWhitePov, type InfoLine, type Score } from './uci';
 
 /**
- * Canal de comunicaciÃ³n con Stockfish. En el navegador es un Web Worker; en las pruebas,
- * el motor de Node. AsÃ­ la clase Engine no depende de dÃ³nde corre.
+ * Canal de comunicación con Stockfish. En el navegador es un Web Worker; en las pruebas,
+ * el motor de Node. Así la clase Engine no depende de dónde corre.
  */
 export interface EngineTransport {
   send(command: string): void;
@@ -13,7 +13,7 @@ export interface EngineTransport {
 export interface AnalysisLine {
   multipv: number;
   depth: number;
-  /** EvaluaciÃ³n desde el punto de vista de las BLANCAS. */
+  /** Evaluación desde el punto de vista de las BLANCAS. */
   score: Score;
   /** Variante en UCI. pv[0] es la jugada recomendada. */
   pv: string[];
@@ -32,9 +32,9 @@ export interface AnalyzeOptions {
   /** Profundidad (por defecto 14). Ignorada si hay movetimeMs. */
   depth?: number;
   movetimeMs?: number;
-  /** CuÃ¡ntas variantes distintas mostrar (1â€“5). */
+  /** Cuántas variantes distintas mostrar (1–5). */
   multiPv?: number;
-  /** Se llama con resultados parciales mientras piensa (para la barra y las lÃ­neas en vivo). */
+  /** Se llama con resultados parciales mientras piensa (para la barra y las líneas en vivo). */
   onUpdate?: (partial: AnalysisResult) => void;
 }
 
@@ -50,14 +50,14 @@ interface PendingSearch {
 }
 
 /**
- * Envoltura de Stockfish (UCI). Una bÃºsqueda a la vez: si se pide otra, la anterior se
+ * Envoltura de Stockfish (UCI). Una búsqueda a la vez: si se pide otra, la anterior se
  * cancela (su promesa se rechaza con "cancelada").
  */
 export class Engine {
   private ready: Promise<void>;
   private waiters: { match: (line: string) => boolean; resolve: () => void }[] = [];
   private current: PendingSearch | null = null;
-  /** Cola para que las bÃºsquedas no se pisen al enviar comandos. */
+  /** Cola para que las búsquedas no se pisen al enviar comandos. */
   private chain: Promise<unknown> = Promise.resolve();
   private multiPv = 1;
   private generation = 0;
@@ -72,14 +72,14 @@ export class Engine {
     })();
   }
 
-  /** Espera a que el motor estÃ© listo para recibir Ã³rdenes. */
+  /** Espera a que el motor esté listo para recibir órdenes. */
   async init(): Promise<void> {
     await this.ready;
   }
 
-  /** Analiza una posiciÃ³n (FEN). Cancela la bÃºsqueda anterior si la hay. */
+  /** Analiza una posición (FEN). Cancela la búsqueda anterior si la hay. */
   analyze(fen: string, options: AnalyzeOptions = {}): Promise<AnalysisResult> {
-    if (this.disposed) return Promise.reject(new Error('El motor estÃ¡ apagado.'));
+    if (this.disposed) return Promise.reject(new Error('El motor está apagado.'));
     this.stop();
     // Cada pedido tiene su turno: si llega otro antes de empezar, este ya no se ejecuta.
     const generation = ++this.generation;
@@ -88,7 +88,18 @@ export class Engine {
     return run;
   }
 
-  /** Detiene la bÃºsqueda actual (su promesa se rechaza con "cancelada"). */
+  /** Cambia una opción UCI (p. ej. "Skill Level"). Se aplica antes de la próxima búsqueda. */
+  setOption(name: string, value: string | number | boolean): Promise<void> {
+    const run = this.chain.then(async () => {
+      await this.ready;
+      this.transport.send(`setoption name ${name} value ${value}`);
+      await this.isReady();
+    });
+    this.chain = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Detiene la búsqueda actual (su promesa se rechaza con "cancelada"). */
   stop(): void {
     if (this.current) {
       this.current.cancelled = true;
@@ -106,7 +117,7 @@ export class Engine {
 
   private async runSearch(fen: string, options: AnalyzeOptions, generation: number): Promise<AnalysisResult> {
     const stale = () => generation !== this.generation || this.disposed;
-    if (stale()) throw new Error('AnÃ¡lisis cancelado.');
+    if (stale()) throw new Error('Análisis cancelado.');
     await this.ready;
     const multiPv = Math.max(1, Math.min(5, options.multiPv ?? 1));
     if (multiPv !== this.multiPv) {
@@ -114,7 +125,7 @@ export class Engine {
       this.multiPv = multiPv;
     }
     await this.isReady();
-    if (stale()) throw new Error('AnÃ¡lisis cancelado.');
+    if (stale()) throw new Error('Análisis cancelado.');
     const side = (fen.split(' ')[1] === 'b' ? 'b' : 'w') as 'w' | 'b';
     return new Promise<AnalysisResult>((resolve, reject) => {
       this.current = { fen, side, lines: new Map(), depth: 0, onUpdate: options.onUpdate, resolve, reject, cancelled: false };
@@ -129,7 +140,7 @@ export class Engine {
 
   /**
    * Registra la espera ANTES de enviar: algunos motores (el de Node) responden
-   * de forma sÃ­ncrona dentro del mismo send(), y la respuesta se perderÃ­a.
+   * de forma síncrona dentro del mismo send(), y la respuesta se perdería.
    */
   private sendAndWait(command: string, match: (line: string) => boolean): Promise<void> {
     const done = new Promise<void>((resolve) => this.waiters.push({ match, resolve }));
@@ -157,13 +168,13 @@ export class Engine {
     const best = parseBestMove(line);
     if (best) {
       this.current = null;
-      if (search.cancelled) search.reject(new Error('AnÃ¡lisis cancelado.'));
+      if (search.cancelled) search.reject(new Error('Análisis cancelado.'));
       else search.resolve(this.snapshot(search, best.best));
     }
   }
 
   private storeLine(search: PendingSearch, info: InfoLine): void {
-    // Al empezar una profundidad nueva en la lÃ­nea 1, las otras lÃ­neas quedan viejas.
+    // Al empezar una profundidad nueva en la línea 1, las otras líneas quedan viejas.
     if (info.multipv === 1 && info.depth > search.depth) {
       search.depth = info.depth;
       for (const k of [...search.lines.keys()]) if (k > 1) search.lines.delete(k);
