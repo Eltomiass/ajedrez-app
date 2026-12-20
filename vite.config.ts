@@ -31,9 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Todo lo de la app queda guardado en el dispositivo.
-        // (fase 4: agregar 'wasm' y subir el límite para Stockfish).
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
+        // Todo lo de la app queda guardado en el dispositivo, incluido Stockfish (≈1,8 MB de .wasm).
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2,wasm,txt}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
       },
       devOptions: { enabled: false },
