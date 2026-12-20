@@ -33,3 +33,6 @@ Formato: número, fecha, decisión, por qué, alternativas descartadas.
 
 ## D-009 (2026-12-19) — Interacción del tablero
 GamePage controla selección, destinos y coronación para que ambos gestos usen la misma validación de ChessGame. Board solo mantiene el estado temporal del puntero. El diálogo nativo permite cancelar con Escape y gestiona el foco sin dependencias.
+
+## D-010 (2026-12-19) — Vista previa de Apariencia
+La partida permanece montada y oculta para conservar la orientación y la selección. La vista previa reutiliza Board en un contenedor inerte con una posición independiente que muestra jaque, destinos y última jugada.

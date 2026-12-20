@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (F2-02)
+- **Hice** los juegos SVG Moderno y Clásico, la pantalla Apariencia con vista previa, colores y carga de juegos propios, y la integración en el tablero, el arrastre y la coronación. Pasaron TypeScript, las 53 pruebas y el build PWA.
+- **Falta** la revisión cruzada F2-03 y comprobar en navegador y celular la carga, el arrastre y la coronación.
+- **Ojo con** la ejecución en Windows. Usé npx.cmd y npm.cmd porque PowerShell bloqueó npx.ps1. La partida sigue montada al abrir Apariencia. Sin commits por indicación del usuario.
+
 ## 2026-12-19 — Claude (cierre de fase 1)
 - **Hice:** corregí los 4 hallazgos de la revisión de Codex (restauración que podía borrar una partida, carrera al guardar, PGN que sigue tras tablas reclamables, reconstrucción cuadrática) + 4 pruebas nuevas. El usuario pidió avanzar todas las fases sin visto bueno por fase.
 - **Falta:** fase 2 en adelante (ver `docs/PLAN.md`).
