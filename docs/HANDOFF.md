@@ -4,6 +4,16 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Claude (revisión de F1-03 a F1-06, cierre de F1-07 y F1-09)
+- **Hice:** revisé el código de Codex (Board, GamePage, pruebas): correcto, sin cambios necesarios. Probé en navegador: clic-clic, arrastre, autoguardado tras recargar y vista de celular OK. Arreglé lo que Codex señaló: `startNew()` ahora borra `currentGameId`. Hice los commits del trabajo de Codex.
+- **Falta:** F1-08 (Mis partidas: usar `listGames`, `deleteGame`, `savedGameToPgn` y `persist.open(saved)`), F1-10 (`/codex:review` de mi código), F1-11. Probar instalación PWA con `npm run build` + `npm run preview` (el service worker no corre en `npm run dev`).
+- **Ojo con:** Codex no puede hacer commits dentro de su sandbox (ver D-008). Probar arrastre en un celular real.
+
+## 2026-12-19 — Codex
+- **Hice** F1-03 a F1-06. Añadí pruebas de ChessGame, tablero adaptable con clic y arrastre, coronación cancelable, historial SAN, avisos de resultado y conexión al autoguardado. Pasaron tsc, npm run build y las 27 pruebas con `npx vitest run --pool=threads`.
+- **Falta** verificar en navegador con ratón y pantalla táctil, revisar y hacer los commits con Claude. El modo predeterminado de Vitest dio `spawn EPERM` en el sandbox.
+- **Ojo con** la API de `<Board>`. Recibe `board: GameSnapshot['board']`, `orientation: 'w' | 'b'`, `selected: Square | null`, `legalTargets: Square[]`, `lastMove: { from: Square, to: Square } | null`, `checkSquare: Square | null`, `onSquareClick(square)`, `onMove(from, to)` y las opciones `canDrag(square): boolean` y `captureTargets?: Square[]` para capturas en destino vacío. GamePage valida los intentos. El hook protegido startNew() conserva currentGameId hasta guardar la primera jugada, por lo que recargar antes puede restaurar la partida anterior.
+
 ## 2026-12-19 — Claude
 - **Hice:** instalé el plugin `codex@openai-codex` (v1.0.6) y verifiqué con setup: Codex listo, sesión de ChatGPT activa, *review gate* desactivado. Creé el repo Git y los archivos de coordinación.
 - **Falta:** visto bueno del usuario para el plan de la fase 1 (`docs/PLAN.md`, `docs/TAREAS.md`). Aún no hay código.

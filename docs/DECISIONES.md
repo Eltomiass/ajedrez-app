@@ -30,3 +30,6 @@ Formato: número, fecha, decisión, por qué, alternativas descartadas.
 
 ## D-005 (2026-12-19) — Separar lógica y UI
 - **Por qué:** `game/`, `engine/` y `teacher/` sin React, para poder probarlos solos y para que Claude (lógica) y Codex (UI) no choquen en los mismos archivos.
+
+## D-009 (2026-12-19) — Interacción del tablero
+GamePage controla selección, destinos y coronación para que ambos gestos usen la misma validación de ChessGame. Board solo mantiene el estado temporal del puntero. El diálogo nativo permite cancelar con Escape y gestiona el foco sin dependencias.
