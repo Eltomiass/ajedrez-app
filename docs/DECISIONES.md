@@ -23,5 +23,10 @@ Formato: número, fecha, decisión, por qué, alternativas descartadas.
 - **Por qué:** la UI solo usa `src/game` (tipos propios + `ChessGame`) y el hook `src/app/useChessGame.ts`. Las partidas se guardan como lista de jugadas **UCI** (`e2e4`, `e7e8q`): compacto y es lo que entiende Stockfish.
 - `play()` devuelve `null` en vez de lanzar error si la jugada es ilegal; coronación sin pieza = dama.
 
+## D-008 (2026-12-19) — Codex en Windows necesita `windows.sandbox="unelevated"`
+- **Problema:** sin ese ajuste, Codex pide aprobación para cada comando y, al correr sin ventana (plugin o `codex exec`), falla con `Rejected("approval request failed")`.
+- **Solución actual:** lanzar Codex con `codex exec --sandbox workspace-write -c 'windows.sandbox="unelevated"' -` (el prompt va por la entrada estándar). Dentro del sandbox, `.git` es de solo lectura: **Codex no hace commits**; Claude revisa y hace el commit.
+- **Pendiente:** si el usuario lo aprueba, agregar `[windows] sandbox = "unelevated"` a `~/.codex/config.toml` para que funcione también `/codex:rescue`.
+
 ## D-005 (2026-12-19) — Separar lógica y UI
 - **Por qué:** `game/`, `engine/` y `teacher/` sin React, para poder probarlos solos y para que Claude (lógica) y Codex (UI) no choquen en los mismos archivos.
