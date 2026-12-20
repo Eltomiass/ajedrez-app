@@ -1,3 +1,4 @@
+import { applyUci } from '../game';
 import { parseBestMove, parseInfo, toWhitePov, type InfoLine, type Score } from './uci';
 
 /**
@@ -47,6 +48,8 @@ interface PendingSearch {
   resolve: (r: AnalysisResult) => void;
   reject: (e: Error) => void;
   cancelled: boolean;
+  /** Jugadas ya comprobadas (¿legales en `fen`?), para no recalcular en cada línea. */
+  checked: Map<string, boolean>;
 }
 
 /**
@@ -128,7 +131,7 @@ export class Engine {
     if (stale()) throw new Error('Análisis cancelado.');
     const side = (fen.split(' ')[1] === 'b' ? 'b' : 'w') as 'w' | 'b';
     return new Promise<AnalysisResult>((resolve, reject) => {
-      this.current = { fen, side, lines: new Map(), depth: 0, onUpdate: options.onUpdate, resolve, reject, cancelled: false };
+      this.current = { fen, side, lines: new Map(), depth: 0, onUpdate: options.onUpdate, resolve, reject, cancelled: false, checked: new Map() };
       this.transport.send(`position fen ${fen}`);
       this.transport.send(options.movetimeMs ? `go movetime ${options.movetimeMs}` : `go depth ${options.depth ?? 14}`);
     });
@@ -173,7 +176,24 @@ export class Engine {
     }
   }
 
+  /**
+   * ¿Esta línea pertenece de verdad a la búsqueda actual? Si su primera jugada no es legal en la
+   * posición analizada, es un resto de una búsqueda anterior y se descarta (si no, se mostraría
+   * con el signo cambiado).
+   */
+  private belongs(search: PendingSearch, info: InfoLine): boolean {
+    const first = info.pv[0];
+    if (!first) return true;
+    let ok = search.checked.get(first);
+    if (ok === undefined) {
+      ok = applyUci(search.fen, first) !== null;
+      search.checked.set(first, ok);
+    }
+    return ok;
+  }
+
   private storeLine(search: PendingSearch, info: InfoLine): void {
+    if (!this.belongs(search, info)) return;
     // Al empezar una profundidad nueva en la línea 1, las otras líneas quedan viejas.
     if (info.multipv === 1 && info.depth > search.depth) {
       search.depth = info.depth;

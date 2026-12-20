@@ -106,3 +106,29 @@ describe('Stockfish real (lite, en Node)', () => {
     expect(a.positions[3].bestMove).toBe('d8h4');
   }, 120_000);
 });
+
+describe('Engine: protección contra restos de búsquedas anteriores', () => {
+  it('descarta líneas cuya jugada no es legal en la posición analizada', async () => {
+    const listeners: ((l: string) => void)[] = [];
+    const emit = (l: string) => setTimeout(() => listeners.forEach((fn) => fn(l)), 1);
+    const engine = new Engine({
+      send(cmd) {
+        if (cmd === 'uci') emit('uciok');
+        else if (cmd === 'isready') emit('readyok');
+        else if (cmd.startsWith('go')) {
+          // Resto de una búsqueda vieja (jugada de blancas) que llega tarde, y luego la buena.
+          emit('info depth 9 multipv 1 score cp 30 pv d2d4');
+          emit('info depth 10 multipv 1 score cp -25 pv e7e5');
+          emit('bestmove e7e5');
+        }
+      },
+      onLine: (l) => listeners.push(l),
+      terminate: () => undefined,
+    });
+    const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    const r = await engine.analyze(afterE4, { depth: 10 });
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines[0].pv[0]).toBe('e7e5');
+    expect(r.lines[0].score).toEqual({ type: 'cp', value: 25 }); // +0.25 para blancas
+  });
+});
