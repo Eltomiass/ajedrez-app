@@ -1,0 +1,35 @@
+.game.games {
+  width: min(100%, 1040px);
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 12px;
+}
+.games header { padding: 0; }
+.games ul { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.games li {
+  display: grid;
+  gap: 1rem;
+  align-items: center;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.games h2 { margin-bottom: .4rem; }
+.games h2 span {
+  display: inline-block;
+  padding: .2em .6em;
+  border-radius: 1em;
+  font-size: .8rem;
+  background: #9de2cd20;
+  color: var(--accent);
+}
+.games small { color: #bfceda; }
+.games-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.games-actions button:first-child { background: var(--accent); color: #133731; }
+.games-actions button:last-child { color: #ffc3bb; }
+
+@media (min-width: 880px) {
+  .games li { grid-template-columns: minmax(0, 1fr) auto; }
+  .games-actions { grid-template-columns: repeat(4, auto); }
+  .games-actions button { padding-inline: 16px; }
+}

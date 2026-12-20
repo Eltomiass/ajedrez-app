@@ -46,7 +46,7 @@ function MoveList({ history }: Pick<GameSnapshot, 'history'>) {
   );
 }
 
-export function GamePage() {
+export function GamePage({ onShowGames }: { onShowGames?: () => void }) {
   const { snapshot, game, play, undo, reset, load } = useChessGame();
   const persist = usePersistentGame(game, snapshot, load);
   const [orientation, setOrientation] = useState<Color>('w');
@@ -90,6 +90,7 @@ export function GamePage() {
     <main className="game">
       <header>
         <h1>Ajedrez</h1>
+        {onShowGames && <button onClick={onShowGames}>Mis partidas</button>}
         <div role="status" className={'turn ' + turn}>{statusText(snapshot)}</div>
       </header>
       {persist.error && <p role="alert">{persist.error}</p>}
