@@ -1,5 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { GameAnalysis } from '../engine';
 import type { GameResult } from '../game';
+import type { Exercise, GameReview } from '../teacher';
 
 /** Partida tal como se guarda en el dispositivo. */
 export interface SavedGame {
@@ -48,6 +50,24 @@ interface ChessAppDB extends DBSchema {
     key: string;
     value: StoredPieceSet;
   };
+  /** Análisis del motor + revisión del profesor, uno por partida (v4). */
+  analyses: {
+    key: string;
+    value: StoredAnalysis;
+  };
+  /** Ejercicios creados con los errores del usuario (v4). */
+  exercises: {
+    key: string;
+    value: Exercise;
+    indexes: { 'by-due': number; 'by-game': string };
+  };
+}
+
+/** Análisis guardado de una partida. `analysis.key` dice qué jugadas se analizaron. */
+export interface StoredAnalysis {
+  gameId: string;
+  analysis: GameAnalysis;
+  review: GameReview;
 }
 
 /** Juego de piezas propio: 12 imágenes como URL de datos (ver src/themes/types.ts). */
@@ -64,7 +84,7 @@ const DB_NAME = 'ajedrez-app';
  * Subir este número cuando cambie la estructura, y agregar el paso en `upgrade`.
  * Nunca borrar pasos viejos: el usuario puede venir de cualquier versión.
  */
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase<ChessAppDB>> | null = null;
 
@@ -82,6 +102,12 @@ export function getDb(): Promise<IDBPDatabase<ChessAppDB>> {
       if (oldVersion < 3) {
         // Índice para evitar importar dos veces la misma partida (solo partidas con sourceUrl).
         tx.objectStore('games').createIndex('by-sourceUrl', 'sourceUrl', { unique: false });
+      }
+      if (oldVersion < 4) {
+        db.createObjectStore('analyses', { keyPath: 'gameId' });
+        const ex = db.createObjectStore('exercises', { keyPath: 'id' });
+        ex.createIndex('by-due', 'due');
+        ex.createIndex('by-game', 'gameId');
       }
     },
   });

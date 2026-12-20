@@ -1,4 +1,5 @@
 import { ChessGame } from '../game';
+import { deleteGameData } from './analyses';
 import { getDb, type SavedGame } from './db';
 
 /** Guarda (crea o reemplaza) una partida. Actualiza `updatedAt`. */
@@ -18,8 +19,10 @@ export async function listGames(): Promise<SavedGame[]> {
   return all.reverse();
 }
 
+/** Borra la partida y también su análisis y sus ejercicios. */
 export async function deleteGame(id: string): Promise<void> {
   await (await getDb()).delete('games', id);
+  await deleteGameData(id);
 }
 
 /** ¿Ya existe una partida importada desde esta URL? */
