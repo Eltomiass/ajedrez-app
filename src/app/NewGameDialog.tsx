@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOT_LEVELS } from '../engine/bot';
 import { TIME_CONTROLS } from '../game/clock';
+import { MaiaElo } from './MaiaElo';
 import type { Options } from './newGameOptions';
 
 export function NewGameDialog({ initial, close, begin }: {
@@ -11,7 +12,7 @@ export function NewGameDialog({ initial, close, begin }: {
   const [value, setValue] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} aria-labelledby="new-title" onClose={close}>
+  return <dialog className="new-game" ref={dialog} aria-labelledby="new-title" onClose={close}>
     <h2 id="new-title">Nueva partida</h2>
     <form className="setup" onSubmit={event => { event.preventDefault(); begin(value); }}>
       <label>Modo
@@ -21,11 +22,20 @@ export function NewGameDialog({ initial, close, begin }: {
         </select>
       </label>
       {value.mode === 'bot' && <>
-        <label>Nivel
+        <label>Tipo de rival
+          <select value={value.engine} onChange={e => setValue({ ...value, engine: e.target.value as Options['engine'] })}>
+            <option value="stockfish">Stockfish (niveles 1–8)</option>
+            <option value="maia">Maia (juega como una persona)</option>
+          </select>
+        </label>
+        {value.engine === 'maia' ? <>
+          <MaiaElo value={value.maiaElo} change={maiaElo => setValue({ ...value, maiaElo })} />
+          <small>Maia aprendió de millones de partidas de personas: comete errores humanos típicos de ese nivel.</small>
+        </> : <label>Nivel
           <select value={value.level} onChange={e => setValue({ ...value, level: Number(e.target.value) })}>
             {BOT_LEVELS.map(l => <option key={l.level} value={l.level}>{l.level} · {l.name} · Elo {l.elo}</option>)}
           </select>
-        </label>
+        </label>}
         <label>Tu color
           <select value={value.userColor} onChange={e => setValue({ ...value, userColor: e.target.value as Options['userColor'] })}>
             <option value="w">Blancas</option><option value="b">Negras</option><option value="random">Al azar</option>

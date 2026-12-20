@@ -79,3 +79,15 @@
   .review aside { height: auto; min-height: 0; }
   .review .moves { order: 0; flex: none; max-height: 48vh; }
 }
+
+.maia-lines { display: grid; gap: 10px; min-width: 0; }
+.maia-line {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr) 4em;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 6px;
+}
+.maia-line span:last-child { text-align: right; }
+.maia-line[aria-current] progress { accent-color: #133731; }

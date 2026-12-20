@@ -4,9 +4,11 @@ import { EnginePanel, useReviewEngine } from '../analysis/EnginePanel';
 import { EvalBar } from '../analysis/EvalBar';
 import { TeacherPanel } from '../analysis/TeacherPanel';
 import { Board, type BoardProps } from '../board/Board';
+import { MAIA_ELOS } from '../engine/maia';
 import { ChessGame, fenAfterLine, parseUci, type Color, type GameSnapshot } from '../game';
 import { getGame, toChessGame, type SavedGame } from '../storage';
 import { MOVE_CLASS_LABEL, MOVE_CLASS_SYMBOL } from '../teacher';
+import { useMaiaPrediction } from './useMaia';
 import { useGameAnalysis } from './useAnalysis';
 import { gameDate, playersLabel, resultLabel } from './gamesFormat';
 import { Logo } from './Logo';
@@ -27,6 +29,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
   const [tab, setTab] = useState('Profesor');
   const [step, setStep] = useState<number | null>(null);
   const [preview, setPreview] = useState<string>();
+  const [selectedElo, setSelectedElo] = useState<number>();
   const [depth, setDepth] = useState(12);
   const { state, start, cancel } = useGameAnalysis(data?.game ?? null);
   const review = state.status === 'done' ? state.review : undefined;
@@ -50,6 +53,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
       if (!active) return;
       if (!game) throw new Error('Partida no encontrada');
       const { history } = toChessGame(game).snapshot();
+      setSelectedElo(undefined);
       setOrientation(game.userColor ?? 'w');
       setStep(null);
       setIndex(Math.max(0, Math.min(history.length, initialPly)));
@@ -91,6 +95,16 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
   const fen = variant ? fenAfterLine(variant.fenBefore, line, cursor) : move?.fenAfter ?? data?.game.startFen;
   const position = fen && new ChessGame(fen).snapshot();
   const engine = useReviewEngine(fen ?? null);
+  const game = data?.game;
+  const rating = (game?.userColor === 'w' ? game.whiteElo : game?.userColor === 'b' ? game.blackElo : undefined) || 1200;
+  const elo = selectedElo ?? MAIA_ELOS.reduce((a, b) => Math.abs(b - rating) < Math.abs(a - rating) ? b : a);
+  const showMaia = tab === 'Motor' && engine.choice === 'maia';
+  const past = data ? [data.game.startFen, ...data.history.map(m => m.fenAfter)] : [];
+  const priorFens = past.slice(0, variant ? index - 1 : index);
+  if (showMaia && variant) {
+    for (let i = 0; i < cursor; i++) priorFens.push(fenAfterLine(variant.fenBefore, line, i));
+  }
+  const human = useMaiaPrediction(fen, { elo, enabled: showMaia, priorFens });
   const saved = variant ? cursor === 0 ? positions[index - 1] : undefined : positions[index];
   const score = engine.result?.lines[0]?.score ?? saved?.score;
   const arrows: NonNullable<BoardProps['arrows']> = [];
@@ -98,7 +112,9 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
     const input = uci && parseUci(uci);
     if (input) arrows.push({ ...input, color });
   }
-  if (variant && !cursor) {
+  if (showMaia) {
+    addArrow(human.prediction?.moves[0]?.uci, 'alt');
+  } else if (variant && !cursor) {
     addArrow(variant.uci, 'played');
     addArrow(variant.bestMove, 'best');
   } else {
@@ -151,7 +167,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
             </div>
             <strong aria-live="polite">{current} · {cursor} de {limit}</strong>
             {variant && <section className="review-card">
-              {!cursor && <p>Jugada en naranja · {variant.san} / Mejor en verde · {variant.bestSan}</p>}
+              {!showMaia && !cursor && <p>Jugada en naranja · {variant.san} / Mejor en verde · {variant.bestSan}</p>}
               <div>{variant.bestLineSan.map((san, i) =>
                 <button key={i} aria-current={cursor === i + 1 ? 'step' : undefined}
                   onClick={() => setStep(i + 1)}>{san}</button>)}</div>
@@ -188,11 +204,13 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
               {state.status === 'done' && <>
                 {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
                   'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
-                <TeacherPanel review={state.review} index={index} color={data.game.userColor}
+                <TeacherPanel elo={rating} maiaSelected={engine.choice === 'maia'} review={state.review} index={index} color={data.game.userColor}
                   onJump={jump} onVariant={openVariant} />
               </>}
             </>}
-            {tab === 'Motor' && <EnginePanel engine={engine} onPreview={setPreview} />}
+            {tab === 'Motor' && <EnginePanel engine={engine} onPreview={setPreview}
+              elo={elo} change={setSelectedElo} human={human}
+              played={variant ? cursor === 0 ? variant.uci : undefined : data.history[index]?.uci} />}
             {tab === 'Jugadas' && <section className="moves">
               <ol ref={list} aria-label="Jugadas">
                 {data.history.map((entry, i) => {

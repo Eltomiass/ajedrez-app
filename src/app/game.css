@@ -86,3 +86,7 @@
 @media (width < 420px) {
   .app-logo span { display: none; }
 }
+
+.game dialog.new-game { width: min(24rem, 94vw); box-sizing: border-box; }
+.new-game small { line-height: 1.45; }
+.game aside [role="alert"] { overflow-wrap: anywhere; }

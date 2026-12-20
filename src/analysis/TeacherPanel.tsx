@@ -1,8 +1,12 @@
+import { useMaiaLoad, useMaiaPrediction } from '../app/useMaia';
 import type { Color } from '../game';
 import { MOTIF_LABEL, MOVE_CLASS_LABEL, type GameReview } from '../teacher';
+import { humanNote } from './humanNote';
 import { countMoves, nextMistake } from './reviewNav';
 
 interface Props {
+  elo: number;
+  maiaSelected: boolean;
   review: GameReview;
   index: number;
   color?: Color;
@@ -10,11 +14,17 @@ interface Props {
   onVariant(step: number): void;
 }
 
-export function TeacherPanel({ review: { moves, accuracy }, index, color, onJump, onVariant }: Props) {
+export function TeacherPanel({ elo, maiaSelected, review: { moves, accuracy }, index, color, onJump, onVariant }: Props) {
   const counts = countMoves(moves, color);
   const previous = nextMistake(moves, index, -1, color);
   const next = nextMistake(moves, index, 1, color);
   const move = moves[index - 1];
+  const { state } = useMaiaLoad();
+  const { prediction } = useMaiaPrediction(move?.fenBefore, {
+    elo, enabled: maiaSelected || state.status === 'ready',
+    priorFens: moves.slice(0, Math.max(0, index - 1)).map(m => m.fenBefore),
+  });
+  const note = move && prediction && humanNote(move, prediction.moves);
   return <section className="review-card">
     <h2>Precisión</h2>
     <div className="pair"><strong>Blancas {accuracy.w} %</strong><strong>Negras {accuracy.b} %</strong></div>
@@ -26,6 +36,7 @@ export function TeacherPanel({ review: { moves, accuracy }, index, color, onJump
     {!move ? <p>Avanza una jugada para ver su explicación.</p> : <article>
       <strong className="badge" data-class={move.classification}>{move.san} · {MOVE_CLASS_LABEL[move.classification]}</strong>
       {move.motif && <strong>{MOTIF_LABEL[move.motif]}</strong>}
+      {note && <p aria-live="polite">{note}</p>}
       {move.explanation && <p>{move.explanation}</p>}
       <p>{color === move.color ? 'Tu probabilidad' : 'La probabilidad de las ' + (move.color === 'w' ? 'blancas' : 'negras')} de ganar pasó de {Math.round(move.winBefore)} % a {Math.round(move.winAfter)} %.</p>
       {move.bestSan && move.bestMove !== move.uci && <>

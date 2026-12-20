@@ -2,8 +2,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { botMove, botLevel } from '../engine/bot';
 import { parseUci, type Color, type GameSnapshot, type MoveInput } from '../game';
 import { createClock, formatClock, pause, press, start, tick, TIME_CONTROLS, type ClockState } from '../game/clock';
-import { createSavedGame, getSetting, setSetting } from '../storage';
-import { getEngine, releaseEngine } from './engineService';
+import { createSavedGame, getSetting, saveGame, setSetting } from '../storage';
+import { getEngine, getMaia, loadMaia, releaseEngine } from './engineService';
+import { MaiaLoadNotice } from './MaiaLoadNotice';
+import { useMaiaLoad } from './useMaia';
 import { NewGameDialog } from './NewGameDialog';
 import { gameInfo, options, resolveMode, restoreMode, undoCount, type Mode, type Options } from './newGameOptions';
 import { PlayableBoard } from './PlayableBoard';
@@ -85,6 +87,8 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const beforeMoves = useRef<ClockState[]>([]);
   const finished = !!ending || status.kind !== 'playing';
   const bot = mode?.mode === 'bot';
+  const maia = bot && mode.engine === 'maia';
+  const { state: maiaState } = useMaiaLoad();
   const thinking = bot && !finished && turn !== mode.userColor;
 
   function configure(value: Mode) {
@@ -181,8 +185,16 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     let engine: ReturnType<typeof getEngine> | undefined;
     const timer = window.setTimeout(async () => {
       try {
-        engine = getEngine('bot');
-        const uci = await botMove(engine, fen, mode.level);
+        let uci: string | null;
+        if (mode.engine === 'maia') {
+          await loadMaia();
+          if (!active) return;
+          const priorFens = [game.initialFen, ...history.map(m => m.fenAfter)].slice(0, -1);
+          uci = await getMaia().move(fen, { elo: mode.maiaElo, oppoElo: mode.maiaElo, priorFens });
+        } else {
+          engine = getEngine('bot');
+          uci = await botMove(engine, fen, mode.level);
+        }
         if (active) respond(uci, fen);
       } catch {
         if (active) setFailed(true);
@@ -193,7 +205,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
       window.clearTimeout(timer);
       engine?.stop();
     };
-  }, [thinking, failed, fen, mode]);
+  }, [thinking, failed, fen, mode, game, history]);
   useEffect(() => () => releaseEngine('bot'), []);
 
   // Al salir del tablero (Mis partidas, Apariencia…) se guarda el tiempo que queda,
@@ -219,6 +231,20 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     setWarning('');
     Promise.all([setSetting('newGameOptions', input), setSetting('currentGameMode', value)])
       .catch(() => setWarning('No se pudieron guardar las preferencias.'));
+  }
+
+  function switchToStockfish() {
+    if (!mode) return;
+    const next: Mode = { ...mode, engine: 'stockfish', level: 3 };
+    const info = gameInfo(next);
+    const saved = persist.current();
+    const record = saved && { ...saved, ...info };
+    if (record) persist.open(record);
+    else persist.startNew(info);
+    setMode(next);
+    setFailed(false);
+    Promise.all([setSetting('currentGameMode', next), record && saveGame(record)])
+      .catch(() => setWarning('No se pudo guardar el cambio de rival.'));
   }
 
   if (!persist.ready || !mode) return <main className="app">Cargando…</main>;
@@ -258,8 +284,10 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
       {clock && <Clock clock={clock} color={orientation} />}
     </div>
     <aside>
-      {bot && <strong>Máquina · Nivel {mode.level} · {botLevel(mode.level).name}</strong>}
-      {thinking && failed && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}
+      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && <strong>Máquina · Nivel {mode.level} · {botLevel(mode.level).name}</strong>}
+      {thinking && maia && <MaiaLoadNotice retry={() => setFailed(false)} />}
+      {thinking && failed && maia && <button onClick={switchToStockfish}>Jugar contra Stockfish</button>}
+      {thinking && failed && (!maia || maiaState.status !== 'error') && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}
       {clock && !clock.running && !finished && !!history.length &&
         <button onClick={() => setClock(start(clock, turn, performance.now()))}>Reanudar reloj</button>}
       <div className="controls">

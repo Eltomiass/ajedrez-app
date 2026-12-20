@@ -27,3 +27,12 @@ it('deshace la respuesta y la jugada propia, respetando la apertura de la máqui
   expect(undoCount(black, 'b', 3)).toBe(2);
   expect(undoCount(resolveMode(options()), 'w', 2)).toBe(1);
 });
+
+it('restaura Maia por partida y mantiene Stockfish para registros anteriores', () => {
+  const mode = resolveMode(options({ mode: 'bot', engine: 'maia', maiaElo: 1600 }));
+  const saved = createSavedGame(new ChessGame(), gameInfo(mode));
+  expect(saved.black).toBe('Maia (Elo 1600)');
+  expect(restoreMode(saved, black)).toEqual(mode);
+  expect(restoreMode({ ...saved, sourceInfo: { mode: 'bot' } }, mode).engine).toBe('stockfish');
+  expect(options({ mode: 'bot', maiaElo: 999 })).toMatchObject({ engine: 'stockfish', maiaElo: 1200 });
+});

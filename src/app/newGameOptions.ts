@@ -1,10 +1,13 @@
 import { BOT_LEVELS, botLevel } from '../engine/bot';
+import { MAIA_ELOS } from '../engine/maia';
 import type { Color } from '../game';
 import { TIME_CONTROLS } from '../game/clock';
 import type { NewGameInfo, SavedGame } from '../storage';
 
 export interface Options {
   mode: 'local' | 'bot';
+  engine: 'stockfish' | 'maia';
+  maiaElo: number;
   level: number;
   userColor: Color | 'random';
   timeControl: string;
@@ -16,6 +19,8 @@ export function options(value?: unknown): Options {
   const data = (value ?? {}) as Partial<Options>;
   return {
     mode: data.mode === 'bot' ? 'bot' : 'local',
+    engine: data.engine === 'maia' ? 'maia' : 'stockfish',
+    maiaElo: MAIA_ELOS.find(n => n === data.maiaElo) ?? 1200,
     level: BOT_LEVELS.find(l => l.level === data.level)?.level ?? 1,
     userColor: data.userColor === 'b' || data.userColor === 'random' ? data.userColor : 'w',
     timeControl: TIME_CONTROLS.find(t => t.label === data.timeControl)?.label ?? '',
@@ -30,10 +35,10 @@ export function resolveMode(input: Options, random = Math.random): Mode {
 
 export function gameInfo(mode: Mode): NewGameInfo {
   const { level, timeControl, userColor } = mode;
-  const bot = `Máquina (nivel ${level} · ${botLevel(level).name})`;
+  const bot = mode.engine === 'maia' ? 'Maia (Elo ' + mode.maiaElo + ')' : `Máquina (nivel ${level} · ${botLevel(level).name})`;
   return {
     timeClass: timeControl || undefined,
-    sourceInfo: { mode: mode.mode, level: String(level) },
+    sourceInfo: { mode: mode.mode, level: String(level), engine: mode.engine, maiaElo: String(mode.maiaElo) },
     ...(mode.mode === 'bot'
       ? { white: userColor === 'w' ? 'Tú' : bot, black: userColor === 'b' ? 'Tú' : bot, userColor }
       : { white: 'Blancas', black: 'Negras' }),
@@ -44,6 +49,8 @@ export function restoreMode(saved: SavedGame | null, setting: unknown): Mode {
   if (!saved) return resolveMode(options(setting));
   return resolveMode(options({
     mode: saved.sourceInfo?.mode,
+    engine: saved.sourceInfo?.engine,
+    maiaElo: Number(saved.sourceInfo?.maiaElo),
     level: Number(saved.sourceInfo?.level),
     userColor: saved.userColor,
     timeControl: saved.timeClass,

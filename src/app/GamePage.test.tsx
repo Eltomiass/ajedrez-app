@@ -34,7 +34,12 @@ it('llama al inicio al pulsar el logo del tablero', async () => {
 });
 
 const engine = vi.hoisted(() => ({ stop: vi.fn(), reply: vi.fn() }));
-vi.mock('./engineService', () => ({ getEngine: () => engine, releaseEngine: vi.fn() }));
+const maia = vi.hoisted(() => ({ move: vi.fn(), load: vi.fn(), state: { status: 'idle' } }));
+vi.mock('./engineService', () => ({
+  getEngine: () => engine, releaseEngine: vi.fn(),
+  getMaia: () => maia, loadMaia: maia.load,
+  maiaLoadState: () => maia.state, onMaiaLoadState: () => () => {},
+}));
 vi.mock('../engine/bot', async importOriginal => ({
   ...await importOriginal<typeof import('../engine/bot')>(),
   botMove: engine.reply,
@@ -97,6 +102,37 @@ it('termina por tiempo, guarda el resultado y bloquea el tablero', async () => {
     expect(host.querySelector('.target')).toBeNull();
   } finally {
     vi.restoreAllMocks();
+    root.unmount();
+    host.remove();
+  }
+});
+
+it('pasa el historial a Maia y conserva la partida al cambiar a Stockfish', async () => {
+  await deleteSetting('currentGameId');
+  await setSetting('currentGameMode', { mode: 'bot', engine: 'maia', userColor: 'w', maiaElo: 1400 });
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const click = (square: string) => flushSync(() => host.querySelector<HTMLButtonElement>('[data-square="' + square + '"]')!.click());
+  maia.move.mockResolvedValue('e7e5');
+  maia.load.mockResolvedValueOnce(maia).mockRejectedValueOnce(new Error('Sin conexión'));
+  engine.reply.mockResolvedValue('b8c6');
+  try {
+    root.render(<ThemeProvider><GamePage links={null} onShowGames={vi.fn()} onShowAppearance={vi.fn()} onReview={vi.fn()} /></ThemeProvider>);
+    await vi.waitFor(() => expect(host.textContent).toContain('Maia (Elo 1400)'));
+    click('e2');
+    click('e4');
+    await vi.waitFor(() => expect(host.querySelector('.moves')?.textContent).toContain('e5'), { timeout: 2000 });
+    const saved = (await listGames())[0];
+    expect(maia.move).toHaveBeenCalledWith(expect.any(String), { elo: 1400, oppoElo: 1400, priorFens: [saved.startFen] });
+    click('g1');
+    click('f3');
+    await vi.waitFor(() => expect(host.textContent).toContain('Jugar contra Stockfish'), { timeout: 2000 });
+    Array.from(host.querySelectorAll('button')).find(b => b.textContent === 'Jugar contra Stockfish')!.click();
+    await vi.waitFor(async () => expect((await listGames())[0]).toMatchObject({
+      id: saved.id, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], sourceInfo: { engine: 'stockfish', level: '3' },
+    }), { timeout: 2000 });
+  } finally {
     root.unmount();
     host.remove();
   }
