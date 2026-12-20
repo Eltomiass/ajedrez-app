@@ -22,6 +22,35 @@ export async function deleteGame(id: string): Promise<void> {
   await (await getDb()).delete('games', id);
 }
 
+/** ¿Ya existe una partida importada desde esta URL? */
+export async function hasGameWithSourceUrl(url: string): Promise<boolean> {
+  return (await (await getDb()).countFromIndex('games', 'by-sourceUrl', url)) > 0;
+}
+
+/**
+ * Guarda varias partidas importadas en una sola transacción, saltando las que ya existen
+ * (misma sourceUrl). Devuelve cuántas se guardaron y cuántas se saltaron.
+ */
+export async function saveImportedGames(games: SavedGame[]): Promise<{ saved: number; skipped: number }> {
+  const db = await getDb();
+  const tx = db.transaction('games', 'readwrite');
+  const index = tx.store.index('by-sourceUrl');
+  let saved = 0;
+  let skipped = 0;
+  const seen = new Set<string>();
+  for (const g of games) {
+    if (g.sourceUrl && (seen.has(g.sourceUrl) || (await index.count(g.sourceUrl)) > 0)) {
+      skipped++;
+      continue;
+    }
+    if (g.sourceUrl) seen.add(g.sourceUrl);
+    await tx.store.put({ ...g, moves: [...g.moves] });
+    saved++;
+  }
+  await tx.done;
+  return { saved, skipped };
+}
+
 // ---------- Conversión entre ChessGame y SavedGame ----------
 
 export interface NewGameInfo {

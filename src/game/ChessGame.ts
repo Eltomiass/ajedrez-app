@@ -58,16 +58,24 @@ export class ChessGame {
 
   /** Lee una partida en PGN. Lanza un Error con mensaje en español si el PGN no es válido. */
   static fromPgn(pgn: string): ChessGame {
+    return ChessGame.readPgn(pgn).game;
+  }
+
+  /**
+   * Lee una partida en PGN y devuelve también sus cabeceras (White, Black, Result, Date…).
+   * Lanza un Error con mensaje en español si el PGN no es válido.
+   */
+  static readPgn(pgn: string): { game: ChessGame; headers: Record<string, string> } {
     const reader = new Chess();
     try {
       reader.loadPgn(pgn);
     } catch (err) {
       throw new Error(`No se pudo leer el PGN: ${(err as Error).message}`);
     }
-    const headers = reader.getHeaders();
+    const headers = { ...reader.getHeaders() } as Record<string, string>;
     const startFen = headers.SetUp === '1' && headers.FEN ? headers.FEN : STANDARD_START_FEN;
     const uciMoves = reader.history({ verbose: true }).map(toUci);
-    return ChessGame.fromUciMoves(uciMoves, startFen);
+    return { game: ChessGame.fromUciMoves(uciMoves, startFen), headers };
   }
 
   // ---------- Consultas ----------

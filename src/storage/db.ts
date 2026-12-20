@@ -15,15 +15,29 @@ export interface SavedGame {
   result: GameResult;
   /** De dónde viene: partida local, importada de chess.com o pegada como PGN. */
   source: 'local' | 'chesscom' | 'pgn';
-  /** Datos extra de origen (p. ej. URL de chess.com). Fase 3. */
+  /** Datos extra de origen (p. ej. ritmo exacto de chess.com). */
   sourceInfo?: Record<string, string>;
+
+  // ----- Campos opcionales de partidas importadas (v3) -----
+  /** URL única de la partida en su origen (para no importarla dos veces). */
+  sourceUrl?: string;
+  /** Cuándo se jugó (ms). Las locales usan createdAt. */
+  playedAt?: number;
+  /** Con qué color jugó el usuario (si se sabe): sirve para el modo profesor. */
+  userColor?: 'w' | 'b';
+  whiteElo?: number;
+  blackElo?: number;
+  /** 'bullet' | 'blitz' | 'rapid' | 'daily' | otro. */
+  timeClass?: string;
+  /** Cómo terminó, en palabras (p. ej. "abandono", "tiempo"). */
+  termination?: string;
 }
 
 interface ChessAppDB extends DBSchema {
   games: {
     key: string;
     value: SavedGame;
-    indexes: { 'by-updatedAt': number };
+    indexes: { 'by-updatedAt': number; 'by-sourceUrl': string };
   };
   settings: {
     key: string;
@@ -50,13 +64,13 @@ const DB_NAME = 'ajedrez-app';
  * Subir este número cuando cambie la estructura, y agregar el paso en `upgrade`.
  * Nunca borrar pasos viejos: el usuario puede venir de cualquier versión.
  */
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<ChessAppDB>> | null = null;
 
 export function getDb(): Promise<IDBPDatabase<ChessAppDB>> {
   dbPromise ??= openDB<ChessAppDB>(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion) {
+    upgrade(db, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         const games = db.createObjectStore('games', { keyPath: 'id' });
         games.createIndex('by-updatedAt', 'updatedAt');
@@ -64,6 +78,10 @@ export function getDb(): Promise<IDBPDatabase<ChessAppDB>> {
       }
       if (oldVersion < 2) {
         db.createObjectStore('pieceSets', { keyPath: 'id' });
+      }
+      if (oldVersion < 3) {
+        // Índice para evitar importar dos veces la misma partida (solo partidas con sourceUrl).
+        tx.objectStore('games').createIndex('by-sourceUrl', 'sourceUrl', { unique: false });
       }
     },
   });
