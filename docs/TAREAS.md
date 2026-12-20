@@ -8,6 +8,7 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 ## En curso
 
 ## Hecho
+- [F7-01] App de iPhone: Capacitor, íconos del rey y flujo de GitHub Actions que genera el IPA sin firmar — **Claude**
 - [F6-04] Interfaz de Maia: rival humano, motor en el visor y notas humanas del profesor — **Codex**
 - [F6-03] Logo que lleva al inicio en todas las páginas — **Codex**
 - [F2-04] Juego de piezas «Sombrero de paja» (rey personalizado) — **Codex**

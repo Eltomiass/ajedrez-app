@@ -12,3 +12,6 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Proyecto de Xcode: se genera en la Mac de GitHub Actions (ver .github/workflows/ios.yml)
+ios/

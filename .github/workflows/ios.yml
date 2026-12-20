@@ -1,0 +1,90 @@
+# Genera la app de iPhone (IPA SIN FIRMAR) en una Mac de GitHub.
+# El IPA se firma después con Signulous, por eso aquí no hacen falta certificados de Apple.
+#
+# Cuándo corre: cada vez que se sube algo a la rama main, o a mano desde
+# GitHub → pestaña "Actions" → "IPA para iPhone" → "Run workflow".
+# Resultado: una "Release" del repositorio con el archivo Ajedrez.ipa para descargar.
+name: IPA para iPhone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # para publicar la Release con el IPA
+
+concurrency:
+  group: ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Compilar la app web (incluye Stockfish y Maia)
+        run: npm run build
+
+      - name: Crear el proyecto de Xcode con Capacitor
+        run: npx cap add ios --packagemanager SPM
+
+      - name: Poner el ícono y la pantalla de carga (rey Sombrero de paja)
+        run: |
+          cp resources/icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp resources/splash-2732.png "$f"; done
+
+      - name: Copiar la app web al proyecto
+        run: npx cap sync ios
+
+      - name: Compilar para iPhone (sin firmar)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build
+
+      - name: Empaquetar el IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Ajedrez.ipa Payload
+          ls -lh Ajedrez.ipa
+
+      - name: Guardar el IPA como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ajedrez-ipa
+          path: Ajedrez.ipa
+          retention-days: 30
+
+      - name: Publicar la Release con el IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ipa-${{ github.run_number }}"
+          gh release create "$TAG" Ajedrez.ipa \
+            --title "Ajedrez para iPhone (versión ${{ github.run_number }})" \
+            --notes "IPA sin firmar generado desde ${GITHUB_SHA::7}. Fírmalo e instálalo con Signulous." \
+            --latest

@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Claude (IPA para iPhone)
+- **Hice:** Capacitor 9.2, capacitor.config.ts, flujo .github/workflows/ios.yml (pruebas → build → cap add ios → íconos → xcodebuild sin firma → Ajedrez.ipa en una Release), íconos PNG del rey Sombrero de paja, newId() con respaldo, sin service worker en la app nativa. Pasan 109 pruebas y el build.
+- **Falta:** subir el repo a GitHub y que corra el flujo por primera vez; probar el IPA firmado con Signulous en el iPhone.
+- **Ojo con:** el flujo no se pudo probar localmente (requiere Mac). Si falla, revisar el registro en la pestaña Actions de GitHub.
+
 ## 2026-12-19 — Codex (Maia en la interfaz)
 - Hice el selector de rival, el progreso y reintento de carga, el cambio a Stockfish nivel 3, el visor con probabilidades y flecha y las notas del profesor. Pasaron TypeScript, 107 pruebas y el build PWA.
 - Falta que Claude revise y haga el commit. Queda comprobar en celular la descarga inicial y la reutilización sin conexión con el modelo real.

@@ -78,3 +78,6 @@ La partida permanece montada y oculta para conservar la orientación y la selecc
 
 ## D-019 (2026-12-19) — Preferencias de Maia
 El rival se guarda en cada partida. Si falla Maia, cambiar a Stockfish conserva el historial y el reloj sin alterar las preferencias de la siguiente partida. El visor guarda el motor por separado y propone el Elo disponible más cercano. El profesor usa el Elo original cuando se conoce y prioriza comentar la jugada realizada si también era difícil encontrar la mejor.
+
+## D-020 (2026-12-19) — App de iPhone (IPA sin firmar) con Capacitor y GitHub Actions
+Capacitor 9.2 (MIT) envuelve la carpeta dist/ en una app nativa de iOS sin reescribir nada. Como el IPA solo se compila en una Mac con Xcode, el flujo .github/workflows/ios.yml lo genera en una Mac de GitHub (gratis en repositorios públicos; en privados consume minutos). El IPA va **sin firmar** porque el usuario lo firma con Signulous, así que no hacen falta certificados de Apple. La carpeta ios/ no se guarda en Git: se crea en cada ejecución (en Windows, cap add falla al crear enlaces simbólicos). Dentro de la app nativa no se registra el service worker (los archivos ya van dentro de la app) y crypto.randomUUID tiene respaldo (src/util/id.ts) porque no existe fuera de contextos seguros. Íconos: resources/king.svg → scripts/render-icons.mjs (Edge sin ventana).
