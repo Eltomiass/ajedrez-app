@@ -8,6 +8,8 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 ## En curso
 
 ## Hecho
+- [F6-03] Logo que lleva al inicio en todas las páginas — **Codex**
+- [F2-04] Juego de piezas «Sombrero de paja» (rey personalizado) — **Codex**
 - [F2-03] Revisión cruzada final (Codex revisó fases 2–6; 4 hallazgos corregidos por Claude) — **Codex/Claude**
 - [F5-02] Pantalla de ejercicios con tus errores (repaso espaciado) — **Codex**
 - [F5-03] Pantalla "Mis errores" (estadísticas y consejos) — **Codex**

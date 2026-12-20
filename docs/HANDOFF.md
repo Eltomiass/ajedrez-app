@@ -4,6 +4,13 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (logo y rey sombrero de paja)
+- Hice el logo de inicio en las siete páginas, los dos reyes SVG, la vista previa y las pruebas. TypeScript, las 96 pruebas y la compilación pasaron.
+- Falta que Claude revise los dibujos en docs/preview-straw-hat.html y haga el commit.
+- Ojo con la vista previa estática. Si cambia el SVG, hay que actualizarla. El logo vuelve al tablero sin confirmar al salir de un ejercicio.
+
+---
+
 ## 2026-12-19 — Claude (revisión final y cierre)
 - **Hice:** revisé y probé en el navegador las tareas de Codex (análisis, ejercicios, estadísticas, rival y reloj). Corregí los 4 hallazgos de la revisión final de Codex: el PGN exportado conserva el resultado por tiempo/abandono; Mis errores ignora análisis obsoletos; al reanalizar se sincronizan los ejercicios (conserva progreso de los iguales, borra los que ya no aplican); el reloj conserva el tiempo al cambiar de pantalla (en pausa). Además: la máquina usa su propio motor ('bot') para no debilitar el análisis, y con reloj el tablero se achica para que quepan ambos relojes. 94 pruebas pasan y el build PWA funciona.
 - **Falta:** que el usuario pruebe instalación y modo sin internet en Chrome y el arrastre en su celular; decidir si quiere juego online y subir a GitHub.

@@ -65,3 +65,7 @@ La partida permanece montada y oculta para conservar la orientación y la selecc
 - El tablero interactivo comparte los controles de selección, arrastre y coronación. Cada ejercicio usa una partida independiente y solo el acierto al primer intento sube de caja.
 - newGameOptions conserva la elección de color al azar y currentGameMode guarda el color ya sorteado. Cada partida local conserva modo y nivel en sourceInfo, junto con userColor y timeClass en el registro, para recuperar sus propios ajustes al abrirla.
 - Deshacer retira la respuesta de la máquina y la jugada del usuario. Si la máquina aún piensa, se cancela la búsqueda y se retira solo la jugada del usuario.
+
+## D-017 (2026-12-19) — Logo y Sombrero de paja
+- El logo recibe la acción de inicio por contexto para compartir la navegación al tablero entre las siete páginas. En Apariencia se conserva la partida montada.
+- Sombrero de paja reutiliza las imágenes de Moderno salvo los reyes. Ambos comparten el dibujo y distinguen el bando por el pantalón, la base y el contorno.
