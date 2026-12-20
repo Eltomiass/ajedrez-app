@@ -57,12 +57,21 @@ describe('Engine con motor asíncrono', () => {
     const t = fakeAsyncTransport();
     const engine = new Engine(t);
     const first = engine.analyze('8/8/8/8/8/8/8/K6k w - - 0 1', { depth: 30 });
-    await new Promise((r) => setTimeout(r, 20)); // que la primera llegue a "go"
+    // Esperar a que la primera llegue de verdad a "go" (en Windows los temporizadores son lentos).
+    while (!t.sent.some((c) => c.startsWith('go depth 30'))) await new Promise((r) => setTimeout(r, 5));
     const second = engine.analyze('8/8/8/8/8/8/8/K6k w - - 0 1', { depth: 6 });
     await expect(first).rejects.toThrow('cancelado');
     const r = await second;
     expect(r.bestMove).toBe('e2e4');
     expect(t.sent).toContain('stop');
+  });
+
+  it('cancela también si la primera aún se estaba preparando', async () => {
+    const engine = new Engine(fakeAsyncTransport());
+    const first = engine.analyze('8/8/8/8/8/8/8/K6k w - - 0 1', { depth: 30 });
+    const second = engine.analyze('8/8/8/8/8/8/8/K6k w - - 0 1', { depth: 6 }); // sin esperar
+    await expect(first).rejects.toThrow('cancelado');
+    expect((await second).bestMove).toBe('e2e4');
   });
 });
 
