@@ -3,11 +3,12 @@
 Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/terminar.
 
 ## Pendiente
-- [F2-03] Revisión cruzada final del código de Claude (fases 2–6, `review`) — **Codex**
+- [F6-02] (Opcional, decide el usuario) Jugar online por enlace — necesita servidor externo
 
 ## En curso
 
 ## Hecho
+- [F2-03] Revisión cruzada final (Codex revisó fases 2–6; 4 hallazgos corregidos por Claude) — **Codex/Claude**
 - [F5-02] Pantalla de ejercicios con tus errores (repaso espaciado) — **Codex**
 - [F5-03] Pantalla "Mis errores" (estadísticas y consejos) — **Codex**
 - [F6-01] Jugar contra la máquina (8 niveles), reloj y abandono — **Codex**

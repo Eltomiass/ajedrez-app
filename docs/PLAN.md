@@ -5,11 +5,11 @@
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura, tablero con reglas, partidas locales, PWA | **Hecha** (falta que el usuario pruebe instalación sin internet en Chrome) |
-| 2 | Piezas y temas personalizados | En curso |
-| 3 | Importar de chess.com y PGN | Pendiente |
-| 4 | Análisis con Stockfish WASM | Pendiente |
-| 5 | Modo profesor | Pendiente |
-| 6 | Extras | Pendiente |
+| 2 | Piezas y temas personalizados | **Hecha** |
+| 3 | Importar de chess.com y PGN | **Hecha** (probado con 548 partidas reales) |
+| 4 | Análisis con Stockfish WASM | **Hecha** |
+| 5 | Modo profesor | **Hecha** (clasificación, explicaciones, ejercicios, estadísticas) |
+| 6 | Extras | **Hecha** salvo jugar online (requiere decisión del usuario) |
 
 ## Fase 1 — hecha
 Partida local completa con todas las reglas, clic y arrastre, coronación, historial, deshacer, girar, autoguardado en IndexedDB, "Mis partidas" (abrir, borrar, exportar/copiar PGN), PWA (manifiesto + service worker). Revisión cruzada hecha (4 hallazgos de Codex corregidos).
