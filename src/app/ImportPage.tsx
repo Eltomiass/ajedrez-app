@@ -4,6 +4,7 @@ import {
   type ChessComArchive, type ImportProgress, type PgnTextImport,
 } from '../import';
 import { getSetting, saveImportedGames, setSetting, type SavedGame } from '../storage';
+import { Logo } from './Logo';
 import './game.css';
 import './import.css';
 
@@ -106,6 +107,7 @@ export function ImportPage({ onBack }: { onBack(): void }) {
   return (
     <main className="game import-page">
       <header>
+        <Logo />
         <h1>Importar</h1>
         <button disabled={!!busy} onClick={onBack}>Mis partidas</button>
       </header>

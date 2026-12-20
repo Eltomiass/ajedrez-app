@@ -9,6 +9,7 @@ import { gameInfo, options, resolveMode, restoreMode, undoCount, type Mode, type
 import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
+import { Logo } from './Logo';
 import './game.css';
 
 const sides = { w: 'blancas', b: 'negras' };
@@ -240,7 +241,8 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const id = persist.current()?.id;
   return <main className={clock ? 'game timed' : 'game'}>
     <header>
-      <h1>Ajedrez</h1>
+      <Logo />
+      <h1 className="visually-hidden">Ajedrez</h1>
       <button onClick={onShowGames}>Mis partidas</button>
       <button onClick={onShowAppearance}>Apariencia</button>
       {links}

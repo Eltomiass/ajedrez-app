@@ -5,6 +5,7 @@ import { dueExercises, MOVE_CLASS_LABEL, type Exercise } from '../teacher';
 import { attempt, dueLabel } from './exerciseFlow';
 import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
+import { Logo } from './Logo';
 
 function Progress({ ex, now }: { ex: Exercise; now: number }) {
   return <div className="progress">
@@ -36,6 +37,7 @@ export function ExercisesPage({ onBack, onReview }: Props) {
   }
   return <main className={current ? 'game practice' : 'game games'}>
     <header>
+      <Logo />
       <h1>Entrena con tus errores</h1>
       {current && <button onClick={() => setQueue([])}>Volver a la lista</button>}
       <button onClick={onBack}>Mis partidas</button>

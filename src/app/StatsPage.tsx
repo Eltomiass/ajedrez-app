@@ -4,6 +4,7 @@ import { graphX, graphY } from '../analysis/graph';
 import { analysisKey } from '../engine';
 import { getGame, listAnalyses } from '../storage';
 import { computeStats, MOTIF_LABEL, MOVE_CLASS_LABEL, type MistakeStats, type MoveClass, type ReviewedGame } from '../teacher';
+import { Logo } from './Logo';
 
 async function loadStats() {
   const analyses = await listAnalyses();
@@ -21,7 +22,7 @@ export function StatsPage({ onBack }: { onBack(): void }) {
   const [error, setError] = useState(false);
   useEffect(() => { loadStats().then(setStats).catch(() => setError(true)); }, []);
   return <main className="game games stats">
-    <header><h1>Mis errores</h1><button onClick={onBack}>Mis partidas</button></header>
+    <header><Logo /><h1>Mis errores</h1><button onClick={onBack}>Mis partidas</button></header>
     {error ? <p role="alert">No se pudieron cargar los análisis.</p> : !stats ? <p>Cargando…</p> :
       !stats.games ? <p>Abre Mis partidas y analiza una partida en el visor para ver tus estadísticas.</p> :
       <Summary {...stats} />}

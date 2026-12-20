@@ -9,6 +9,7 @@ import { getGame, toChessGame, type SavedGame } from '../storage';
 import { MOVE_CLASS_LABEL, MOVE_CLASS_SYMBOL } from '../teacher';
 import { useGameAnalysis } from './useAnalysis';
 import { gameDate, playersLabel, resultLabel } from './gamesFormat';
+import { Logo } from './Logo';
 import './game.css';
 import './review.css';
 
@@ -121,6 +122,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
   return (
     <main className="game review">
       <header>
+        <Logo />
         <div>
           <h1>{data ? playersLabel(data.game) : 'Revisar partida'}</h1>
           {data && <p>{gameDate(data.game)} · {resultLabel(data.game.result)}</p>}

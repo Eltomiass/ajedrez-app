@@ -4,6 +4,7 @@ import {
   type SavedGame,
 } from '../storage';
 import { fullMoveCount, gameDate, pgnFileName, playersLabel, resultLabel, timeClassLabel, userOutcome } from './gamesFormat';
+import { Logo } from './Logo';
 import './game.css';
 import './games.css';
 
@@ -118,6 +119,7 @@ export function GamesPage({ links, onBack, onOpen, onReview, onShowImport }: Gam
   return (
     <main className="game games">
       <header>
+        <Logo />
         <h1>Mis partidas</h1>
         {links}
         <button disabled={busy} onClick={onShowImport}>Importar</button>

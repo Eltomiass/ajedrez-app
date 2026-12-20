@@ -7,6 +7,31 @@ import { TIME_CONTROLS } from '../game/clock';
 import { deleteSetting, listGames, setSetting } from '../storage';
 import { ThemeProvider } from '../themes';
 import { GamePage } from './GamePage';
+import { HomeContext } from './Logo';
+
+it('llama al inicio al pulsar el logo del tablero', async () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const onHome = vi.fn();
+  try {
+    root.render(
+      <HomeContext value={onHome}>
+        <ThemeProvider>
+          <GamePage links={null} onShowGames={vi.fn()} onShowAppearance={vi.fn()} onReview={vi.fn()} />
+        </ThemeProvider>
+      </HomeContext>,
+    );
+    const logo = await vi.waitFor(() => {
+      const button = host.querySelector<HTMLButtonElement>('header button[aria-label="Ir al inicio"]');
+      if (!button) throw new Error('Falta el logo');
+      return button;
+    });
+    logo.click();
+    expect(onHome).toHaveBeenCalledOnce();
+  } finally {
+    root.unmount();
+  }
+});
 
 const engine = vi.hoisted(() => ({ stop: vi.fn(), reply: vi.fn() }));
 vi.mock('./engineService', () => ({ getEngine: () => engine, releaseEngine: vi.fn() }));

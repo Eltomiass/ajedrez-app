@@ -7,6 +7,7 @@ import {
   missingPieces, readAsDataUrl, resolveBoardColors, useTheme, type BoardColors, type PieceKey,
 } from '../themes';
 import { preserveAlpha } from '../themes/colorUtils';
+import { Logo } from './Logo';
 import './appearance.css';
 
 const preview = new ChessGame('rnbqkbnr/ppp1pppp/8/1B1p4/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2');
@@ -181,6 +182,7 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
   return (
     <main className="game appearance">
       <header>
+        <Logo />
         <h1>Apariencia</h1>
         <button onClick={onBack}>Volver al tablero</button>
       </header>
