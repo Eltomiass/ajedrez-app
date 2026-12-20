@@ -8,6 +8,7 @@ import './game.css';
 import './games.css';
 
 interface GamesPageProps {
+  links: React.ReactNode;
   onBack: () => void;
   onOpen: (id: string) => void;
   onReview: (id: string) => void;
@@ -27,7 +28,7 @@ function downloadPgn(saved: SavedGame) {
   }
 }
 
-export function GamesPage({ onBack, onOpen, onReview, onShowImport }: GamesPageProps) {
+export function GamesPage({ links, onBack, onOpen, onReview, onShowImport }: GamesPageProps) {
   const [source, setSource] = useState('');
   const [outcome, setOutcome] = useState('');
   const [limit, setLimit] = useState(50);
@@ -77,7 +78,7 @@ export function GamesPage({ onBack, onOpen, onReview, onShowImport }: GamesPageP
       deleted = true;
       setGames(previous => previous?.filter(game => game.id !== id) ?? null);
       if (id === currentId) {
-        await deleteSetting('currentGameId');
+        await Promise.all([deleteSetting('currentGameId'), deleteSetting('currentGameMode')]);
         setCurrentId(undefined);
       }
       setGames(await listGames());
@@ -118,6 +119,7 @@ export function GamesPage({ onBack, onOpen, onReview, onShowImport }: GamesPageP
     <main className="game games">
       <header>
         <h1>Mis partidas</h1>
+        {links}
         <button disabled={busy} onClick={onShowImport}>Importar</button>
         <button disabled={busy} onClick={onBack}>Volver al tablero</button>
       </header>

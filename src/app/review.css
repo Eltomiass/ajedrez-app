@@ -12,7 +12,7 @@
 .review .moves button { background: transparent; overflow-wrap: anywhere; }
 .review .moves button[aria-current] { background: var(--accent); color: #133731; }
 
-.review {
+.review, .stats {
   --genial: #44e1d1;
   --buena: #9cde95;
   --imprecision: #ffdc54;

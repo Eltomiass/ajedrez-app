@@ -14,10 +14,11 @@ import './review.css';
 
 interface ReviewPageProps {
   gameId: string;
+  initialPly?: number;
   onBack(): void;
 }
 
-export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
+export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) {
   const [data, setData] = useState<{ game: SavedGame; history: GameSnapshot['history'] }>();
   const [error, setError] = useState(false);
   const [orientation, setOrientation] = useState<Color>('w');
@@ -50,11 +51,11 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
       const { history } = toChessGame(game).snapshot();
       setOrientation(game.userColor ?? 'w');
       setStep(null);
-      setIndex(0);
+      setIndex(Math.max(0, Math.min(history.length, initialPly)));
       setData({ game, history });
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, [gameId]);
+  }, [gameId, initialPly]);
 
   useEffect(() => {
     function navigate(event: KeyboardEvent) {

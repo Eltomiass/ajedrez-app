@@ -1,8 +1,12 @@
-import { useTheme } from '../themes';
-import { useEffect, useRef, useState } from 'react';
-import { Board } from '../board/Board';
-import { pieceNames, renderPiece } from '../board/pieces';
-import type { Color, GameSnapshot, MoveInput, Square } from '../game';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { botMove, botLevel } from '../engine/bot';
+import { parseUci, type Color, type GameSnapshot, type MoveInput } from '../game';
+import { createClock, formatClock, pause, press, start, tick, TIME_CONTROLS, type ClockState } from '../game/clock';
+import { createSavedGame, getSetting, setSetting } from '../storage';
+import { getEngine, releaseEngine } from './engineService';
+import { NewGameDialog } from './NewGameDialog';
+import { gameInfo, options, resolveMode, restoreMode, undoCount, type Mode, type Options } from './newGameOptions';
+import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
 import './game.css';
@@ -47,82 +51,210 @@ function MoveList({ history }: Pick<GameSnapshot, 'history'>) {
   );
 }
 
-export function GamePage({ onShowGames, onShowAppearance }: {
-  onShowGames?: () => void;
-  onShowAppearance?: () => void;
+
+function Clock({ clock, color }: { clock: ClockState; color: Color }) {
+  const ms = clock.remaining[color];
+  return <div className={clock.running === color ? 'clock active' : 'clock'}>
+    Reloj de las {sides[color]}
+    <strong className={ms <= 10000 ? 'urgent' : ''}>{formatClock(ms)}</strong>
+  </div>;
+}
+
+export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
+  onShowGames(): void;
+  onShowAppearance(): void;
+  onReview(id: string): void;
+  links: React.ReactNode;
 }) {
-  const { activePieceSet } = useTheme();
   const { snapshot, game, play, undo, reset, load } = useChessGame();
   const persist = usePersistentGame(game, snapshot, load);
+  const { history, turn, status, fen } = snapshot;
   const [orientation, setOrientation] = useState<Color>('w');
-  const [selected, setSelected] = useState<Square | null>(null);
-  const [pending, setPending] = useState<MoveInput | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { board, history, turn, lastMove, checkSquare, status } = snapshot;
-  const targets = selected ? game.legalTargets(selected) : [];
-  const enPassant = snapshot.fen.split(' ')[3];
+  const [mode, setMode] = useState<Mode>();
+  const [preferences, setPreferences] = useState(options());
+  const [setup, setSetup] = useState(false);
+  const [warning, setWarning] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [ending, setEnding] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [clock, setClock] = useState<ClockState>();
+  const beforeMoves = useRef<ClockState[]>([]);
+  const finished = !!ending || status.kind !== 'playing';
+  const bot = mode?.mode === 'bot';
+  const thinking = bot && !finished && turn !== mode.userColor;
+
+  function configure(value: Mode) {
+    setMode(value);
+    setOrientation(value.userColor);
+    const tc = TIME_CONTROLS.find(t => t.label === value.timeControl);
+    setClock(tc && createClock(tc));
+    beforeMoves.current = [];
+    setFailed(false);
+    setRevision(n => n + 1);
+  }
 
   useEffect(() => {
-    if (pending) dialog.current?.showModal();
-  }, [pending]);
+    if (!persist.ready) return;
+    let active = true;
+    async function restore() {
+      const saved = persist.current();
+      const [last, current] = await Promise.all([getSetting('newGameOptions'), getSetting('currentGameMode')])
+        .catch(() => {
+          if (active) setWarning('No se pudieron leer las preferencias.');
+          return [undefined, undefined];
+        });
+      if (!active) return;
+      const value = restoreMode(saved, current);
+      setPreferences(options(last));
+      configure(value);
+      if (saved) {
+        void setSetting('currentGameMode', value).catch(() => setWarning('No se pudo guardar el modo de partida.'));
+      }
+      if (!saved && current) persist.startNew(gameInfo(value));
+      if (saved?.termination) setEnding(endText(saved.termination, saved.result === '1-0' ? 'w' : 'b'));
+    }
+    void restore();
+    return () => { active = false; };
+  }, [persist.ready]);
 
-  if (!persist.ready) return <main className="app">Cargando…</main>;
-
-  function canSelect(square: Square) {
-    return status.kind === 'playing' && game.pieceAt(square)?.color === turn;
+  function endText(reason: string, winner: Color) {
+    return (reason === 'tiempo' ? 'Se acabó el tiempo' : 'Abandono') + ' — ganan las ' + sides[winner];
   }
 
-  function move(from: Square, to: Square) {
-    if (!canSelect(from) || !game.isLegal({ from, to })) return;
-    setSelected(null);
-    if (game.isPromotion(from, to)) setPending({ from, to });
-    else play({ from, to });
+  function finish(loser: Color, reason: 'tiempo' | 'abandono') {
+    const winner = loser === 'w' ? 'b' : 'w';
+    setEnding(endText(reason, winner));
+    if (!persist.current() && mode) persist.open(createSavedGame(game, gameInfo(mode)));
+    void persist.finish(winner === 'w' ? '1-0' : '0-1', reason);
   }
 
-  function select(square: Square) {
-    if (selected && targets.includes(square)) move(selected, square);
-    else setSelected(square !== selected && canSelect(square) ? square : null);
+  function advance(now: number) {
+    if (!clock) return;
+    const next = tick(clock, now);
+    if (next.flagged) {
+      finish(next.flagged, 'tiempo');
+      setClock(pause(next, now));
+    } else setClock(next);
+    return next;
   }
 
-  function newGame() {
-    if (history.length && !window.confirm('¿Empezar una partida nueva?')) return;
-    setSelected(null);
+  const onTick = useEffectEvent(() => {
+    if (!finished) advance(performance.now());
+  });
+  useEffect(() => {
+    if (!clock?.running || finished) return;
+    const timer = window.setInterval(onTick, 100);
+    return () => window.clearInterval(timer);
+  }, [clock?.running, finished]);
+
+  function move(input: MoveInput) {
+    if (finished || game.fen !== fen) return false;
+    const now = performance.now();
+    const current = advance(now);
+    if (current?.flagged || !play(input)) return false;
+    if (current) {
+      beforeMoves.current.push(current);
+      const next = press(current.running ? current : start(current, turn, now), now);
+      setClock(game.isOver() ? pause(next, now) : next);
+    }
+    return true;
+  }
+
+  const respond = useEffectEvent((uci: string | null, position: string) => {
+    if (!thinking || position !== fen) return;
+    const input = uci && parseUci(uci);
+    if (!input || !move(input)) setFailed(true);
+  });
+  useEffect(() => {
+    if (!thinking || failed) return;
+    let active = true;
+    let engine: ReturnType<typeof getEngine> | undefined;
+    const timer = window.setTimeout(async () => {
+      try {
+        engine = getEngine('bot');
+        const uci = await botMove(engine, fen, mode.level);
+        if (active) respond(uci, fen);
+      } catch {
+        if (active) setFailed(true);
+      }
+    }, 400);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      engine?.stop();
+    };
+  }, [thinking, failed, fen, mode]);
+  useEffect(() => () => releaseEngine('bot'), []);
+
+  function begin(input: Options) {
+    const value = resolveMode(input);
     reset();
-    persist.startNew();
+    persist.startNew(gameInfo(value));
+    configure(value);
+    setPreferences(input);
+    setSetup(false);
+    setEnding('');
+    setWarning('');
+    Promise.all([setSetting('newGameOptions', input), setSetting('currentGameMode', value)])
+      .catch(() => setWarning('No se pudieron guardar las preferencias.'));
   }
 
-  return (
-    <main className="game">
-      <header>
-        <h1>Ajedrez</h1>
-        {onShowGames && <button onClick={onShowGames}>Mis partidas</button>}
-        {onShowAppearance && <button onClick={onShowAppearance}>Apariencia</button>}
-        <div role="status" className={'turn ' + turn}>{statusText(snapshot)}</div>
-      </header>
-      {persist.error && <p role="alert">{persist.error}</p>}
-      <Board board={board} orientation={orientation} selected={selected}
-        legalTargets={targets} lastMove={lastMove} checkSquare={checkSquare}
-        captureTargets={selected && game.pieceAt(selected)?.type === 'p' ? [enPassant] : []}
-        canDrag={canSelect} onSquareClick={select} onMove={move} />
-      <aside>
-        <div className="controls">
-          <button onClick={newGame}>Nueva partida</button>
-          <button disabled={!history.length} onClick={() => { setSelected(null); undo(); }}>Deshacer</button>
-          <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar tablero</button>
-        </div>
-        <MoveList history={history} />
-      </aside>
-      <dialog ref={dialog} aria-labelledby="promotion-title" onClose={() => setPending(null)}>
-        <h2 id="promotion-title">Elige una pieza para coronar</h2>
-        <form method="dialog">
-          {(['q', 'r', 'b', 'n'] as const).map(promotion => (
-            <button key={promotion} onClick={() => pending && play({ ...pending, promotion })}>
-              <span className="piece-sample">{renderPiece({ color: turn, type: promotion }, activePieceSet)}</span> {pieceNames[promotion]}
-            </button>
-          ))}
-          <button>Cancelar</button>
-        </form>
-      </dialog>
-    </main>
-  );
+  if (!persist.ready || !mode) return <main className="app">Cargando…</main>;
+  const count = undoCount(mode, turn, history.length);
+  function takeBack() {
+    if (!count || ending) return;
+    setFailed(false);
+    setRevision(n => n + 1);
+    let previous;
+    for (let i = 0; i < count; i++) {
+      undo();
+      previous = beforeMoves.current.pop();
+    }
+    if (clock) {
+      const restored = previous ?? pause(clock, performance.now());
+      setClock(restored.running ? start(restored, game.turn, performance.now()) : restored);
+    }
+  }
+
+  const id = persist.current()?.id;
+  return <main className={clock ? 'game timed' : 'game'}>
+    <header>
+      <h1>Ajedrez</h1>
+      <button onClick={onShowGames}>Mis partidas</button>
+      <button onClick={onShowAppearance}>Apariencia</button>
+      {links}
+      <div role="status" className={'turn ' + turn}>
+        {ending || (thinking && !failed ? 'La máquina está pensando…' : statusText(snapshot))}
+      </div>
+    </header>
+    {(warning || persist.error) && <p role="alert">{persist.error || warning}</p>}
+    <div>
+      {clock && <Clock clock={clock} color={orientation === 'w' ? 'b' : 'w'} />}
+      <PlayableBoard key={revision} game={game} snapshot={snapshot} orientation={orientation}
+        locked={thinking || finished} play={move} />
+      {clock && <Clock clock={clock} color={orientation} />}
+    </div>
+    <aside>
+      {bot && <strong>Máquina · Nivel {mode.level} · {botLevel(mode.level).name}</strong>}
+      {thinking && failed && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}
+      {clock && !clock.running && !finished && !!history.length &&
+        <button onClick={() => setClock(start(clock, turn, performance.now()))}>Reanudar reloj</button>}
+      <div className="controls">
+        <button onClick={() => setSetup(true)}>Nueva partida</button>
+        <button disabled={!count || !!ending} onClick={takeBack}>Deshacer</button>
+        <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar tablero</button>
+      </div>
+      {bot && !finished && <button onClick={() => {
+        if (!window.confirm('¿Abandonar esta partida?')) return;
+        const now = performance.now();
+        const current = advance(now);
+        if (current?.flagged) return;
+        if (current) setClock(pause(current, now));
+        finish(mode.userColor, 'abandono');
+      }}>Abandonar</button>}
+      {bot && finished && id && <button onClick={() => onReview(id)}>Analizar esta partida</button>}
+      <MoveList history={history} />
+    </aside>
+    {setup && <NewGameDialog initial={preferences} close={() => setSetup(false)} begin={begin} />}
+  </main>;
 }
