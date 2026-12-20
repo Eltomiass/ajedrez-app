@@ -39,6 +39,7 @@ export type PieceSet =
 
 /** Lo que el usuario eligió. Se guarda en settings con la clave 'appearance'. */
 export interface Appearance {
+  appBackground?: 'default' | 'oled';
   boardThemeId: string;
   pieceSetId: string;
   /** Colores propios: si existe y boardThemeId === 'custom', se usan estos. */

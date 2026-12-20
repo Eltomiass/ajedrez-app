@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { botMove, botLevel } from '../engine/bot';
+import { botMove } from '../engine/bot';
 import { parseUci, type Color, type GameSnapshot, type MoveInput } from '../game';
 import { createClock, formatClock, pause, press, start, tick, TIME_CONTROLS, type ClockState } from '../game/clock';
 import { createSavedGame, getSetting, saveGame, setSetting } from '../storage';
@@ -7,7 +7,7 @@ import { getEngine, getMaia, loadMaia, releaseEngine } from './engineService';
 import { MaiaLoadNotice } from './MaiaLoadNotice';
 import { useMaiaLoad } from './useMaia';
 import { NewGameDialog } from './NewGameDialog';
-import { gameInfo, options, resolveMode, restoreMode, undoCount, type Mode, type Options } from './newGameOptions';
+import { gameInfo, options, resolveMode, restoreMode, stockfishLabel, undoCount, type Mode, type Options } from './newGameOptions';
 import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
@@ -284,7 +284,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
       {clock && <Clock clock={clock} color={orientation} />}
     </div>
     <aside>
-      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && <strong>Máquina · Nivel {mode.level} · {botLevel(mode.level).name}</strong>}
+      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && <strong>{stockfishLabel(mode.level)}</strong>}
       {thinking && maia && <MaiaLoadNotice retry={() => setFailed(false)} />}
       {thinking && failed && maia && <button onClick={switchToStockfish}>Jugar contra Stockfish</button>}
       {thinking && failed && (!maia || maiaState.status !== 'error') && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}

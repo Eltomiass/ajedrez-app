@@ -201,6 +201,16 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
         </label>
       </div>
       <div className="settings">
+        <section>
+          <h2>Fondo de la app</h2>
+          <div className="choices">
+            {(['default', 'oled'] as const).map(value =>
+              <button key={value} aria-pressed={appearance.appBackground === value}
+                onClick={() => updateAppearance({ appBackground: value })}>
+                {value === 'oled' ? 'Negro OLED' : 'Normal'}
+              </button>)}
+          </div>
+        </section>
         <BoardOptions />
         <PieceOptions />
         <PieceUpload />

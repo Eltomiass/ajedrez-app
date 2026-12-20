@@ -1,3 +1,43 @@
+:root {
+  --bg: #1f2937;
+  --panel: #283747;
+  --button: #394d60;
+  --hover: #496179;
+  --selected: #27494d;
+  --field: #17232f;
+  --border: #8294a4;
+  --track: #14202c;
+  --score: #263443;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+:root[data-app-theme='oled'] {
+  --bg: #000;
+  --panel: #0b0b0b;
+  --button: #1c1c1c;
+  --hover: #292929;
+  --selected: #14231f;
+  --field: #141414;
+  --border: #393939;
+  --track: #141414;
+  --score: #141414;
+  color-scheme: dark;
+}
+
+:where([data-app-theme='oled']) .game :where(section, dialog, button, select, textarea):not(:where(.board, .board *)) {
+  box-shadow: inset 0 0 0 1px #ffffff16;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  z-index: 1000;
+  pointer-events: none;
+}
+
 *,
 *::before,
 *::after {
@@ -15,7 +55,7 @@ body {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #1f2937;
+  background: var(--bg);
   color: #f3f4f6;
 }
 

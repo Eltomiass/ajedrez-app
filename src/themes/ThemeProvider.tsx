@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { deletePieceSet, getSetting, listPieceSets, savePieceSet, setSetting, type StoredPieceSet } from '../storage';
 import { applyBoardColors, DEFAULT_APPEARANCE, resolveBoardColors } from './boardThemes';
 import { BUILTIN_PIECE_SETS } from './builtinPieceSets';
@@ -29,7 +29,10 @@ function toPieceSet(stored: StoredPieceSet): PieceSet {
  * y ofrece todo por contexto. Envolver la app con <ThemeProvider>.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [appearance, setAppearance] = useState<Appearance>(DEFAULT_APPEARANCE);
+  const [appearance, setAppearance] = useState<Appearance>(() => ({
+    ...DEFAULT_APPEARANCE,
+    appBackground: document.documentElement.dataset.appTheme === 'oled' ? 'oled' : 'default',
+  }));
   const [customSets, setCustomSets] = useState<PieceSet[]>([]);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     Promise.all([getSetting<Appearance>('appearance'), listPieceSets()])
       .then(([saved, sets]) => {
         if (!active) return;
-        if (saved) setAppearance({ ...DEFAULT_APPEARANCE, ...saved });
+        setAppearance({ ...DEFAULT_APPEARANCE, ...saved });
         setCustomSets(sets.map(toPieceSet));
       })
       .catch((err) => console.error('No se pudo cargar la apariencia', err));
@@ -45,6 +48,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const background = appearance.appBackground ?? 'default';
+    document.documentElement.dataset.appTheme = background;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+      background === 'oled' ? '#000000' : '#1f2937');
+    try {
+      localStorage.setItem('appBackground', background);
+    } catch {
+      // La preferencia sigue guardándose en IndexedDB.
+    }
+  }, [appearance.appBackground]);
 
   // Aplicar colores cada vez que cambian.
   useEffect(() => {

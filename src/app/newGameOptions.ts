@@ -33,9 +33,14 @@ export function resolveMode(input: Options, random = Math.random): Mode {
   return { ...input, userColor };
 }
 
+export function stockfishLabel(level: number) {
+  const bot = botLevel(level);
+  return `${bot.name} (${bot.rank}) · Nivel ${bot.level}`;
+}
+
 export function gameInfo(mode: Mode): NewGameInfo {
   const { level, timeControl, userColor } = mode;
-  const bot = mode.engine === 'maia' ? 'Maia (Elo ' + mode.maiaElo + ')' : `Máquina (nivel ${level} · ${botLevel(level).name})`;
+  const bot = mode.engine === 'maia' ? 'Maia (Elo ' + mode.maiaElo + ')' : stockfishLabel(level);
   return {
     timeClass: timeControl || undefined,
     sourceInfo: { mode: mode.mode, level: String(level), engine: mode.engine, maiaElo: String(mode.maiaElo) },

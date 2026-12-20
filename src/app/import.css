@@ -20,7 +20,7 @@
   color: inherit;
   border: none;
   border-radius: 9px;
-  background: #394d60;
+  background: var(--button);
 }
 .import-page button { font-weight: 600; cursor: pointer; }
 .import-page button:enabled:hover { filter: brightness(1.15); }
@@ -34,7 +34,7 @@
   display: block;
   width: 100%;
   margin: 6px 0 14px;
-  background: #1f2937;
+  background: var(--bg);
   resize: vertical;
 }
 .import-page .months {

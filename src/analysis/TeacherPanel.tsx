@@ -14,8 +14,7 @@ interface Props {
   onVariant(step: number): void;
 }
 
-export function TeacherPanel({ elo, maiaSelected, review: { moves, accuracy }, index, color, onJump, onVariant }: Props) {
-  const counts = countMoves(moves, color);
+export function TeacherPanel({ elo, maiaSelected, review: { moves }, index, color, onJump, onVariant }: Props) {
   const previous = nextMistake(moves, index, -1, color);
   const next = nextMistake(moves, index, 1, color);
   const move = moves[index - 1];
@@ -26,13 +25,6 @@ export function TeacherPanel({ elo, maiaSelected, review: { moves, accuracy }, i
   });
   const note = move && prediction && humanNote(move, prediction.moves);
   return <section className="review-card">
-    <h2>Precisión</h2>
-    <div className="pair"><strong>Blancas {accuracy.w} %</strong><strong>Negras {accuracy.b} %</strong></div>
-    <p>{color ? 'Tus jugadas' : 'Ambos bandos'} · Genial {counts.genial} · Buenas {counts.buena} · Imprecisiones {counts.imprecision} · Errores {counts.error} · Graves {counts.grave}</p>
-    <div className="pair">
-      <button disabled={!previous || previous === index} onClick={() => previous && onJump(previous)}>Error anterior</button>
-      <button disabled={!next || next === index} onClick={() => next && onJump(next)}>Siguiente error</button>
-    </div>
     {!move ? <p>Avanza una jugada para ver su explicación.</p> : <article>
       <strong className="badge" data-class={move.classification}>{move.san} · {MOVE_CLASS_LABEL[move.classification]}</strong>
       {move.motif && <strong>{MOTIF_LABEL[move.motif]}</strong>}
@@ -47,5 +39,18 @@ export function TeacherPanel({ elo, maiaSelected, review: { moves, accuracy }, i
         </div>
       </>}
     </article>}
+    <div className="pair">
+      <button disabled={!previous || previous === index} onClick={() => previous && onJump(previous)}>Error anterior</button>
+      <button disabled={!next || next === index} onClick={() => next && onJump(next)}>Siguiente error</button>
+    </div>
+  </section>;
+}
+
+export function AccuracyPanel({ review: { moves, accuracy }, color }: Pick<Props, 'review' | 'color'>) {
+  const counts = countMoves(moves, color);
+  return <section className="review-card">
+    <h2>Precisión</h2>
+    <div className="pair"><strong>Blancas {accuracy.w} %</strong><strong>Negras {accuracy.b} %</strong></div>
+    <p>{color ? 'Tus jugadas' : 'Ambos bandos'} · Genial {counts.genial} · Buenas {counts.buena} · Imprecisiones {counts.imprecision} · Errores {counts.error} · Graves {counts.grave}</p>
   </section>;
 }

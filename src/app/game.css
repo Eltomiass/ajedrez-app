@@ -4,7 +4,6 @@
   width: min(100%, 720px);
   margin: auto;
   padding: clamp(12px, 4vh, 48px) 0;
-  --panel: #283747;
   --accent: #9de2cd;
 }
 .game header, .game [role=alert] { grid-column: 1 / -1; padding-inline: 12px; }
@@ -32,7 +31,7 @@
 .game :is(header, aside, dialog, .games-actions) button {
   font: 600 .95rem system-ui;
   color: inherit;
-  background: #394d60;
+  background: var(--button);
   min-height: 46px;
   border-radius: 9px;
   border: none;

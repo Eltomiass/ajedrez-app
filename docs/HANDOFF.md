@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Claude (revisión de F7-02)
+- **Hice:** revisé y commiteé el trabajo de Codex: profesor debajo del tablero en celular, franja fija de la barra de estado, modo Negro OLED (Appearance.appBackground, data-app-theme) y niveles Stockfish con villanos (Alvida → Kaido, campo rank).
+- **Falta:** piezas de los Mugiwara: Codex se negó a dibujar personajes de One Piece (hizo animales marineros, guardados fuera del repo); decide el usuario.
+- **Ojo con:** las partidas viejas conservan el texto antiguo del rival en su título.
+
 ## 2026-12-19 — Codex (área segura y desplazamiento en iPhone)
 
 - Reservé los cuatro márgenes seguros en `body`. Por debajo de 880 px, las listas de jugadas e importación crecen con la página. El tablero conserva el arrastre.

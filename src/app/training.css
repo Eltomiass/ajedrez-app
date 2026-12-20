@@ -7,8 +7,8 @@
   min-width: 0;
   font: inherit;
   color: inherit;
-  background: #17232f;
-  border: 1px solid #8294a4;
+  background: var(--field);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
 }
@@ -33,7 +33,7 @@
 .stats-grid strong, .stats header strong { color: var(--accent); }
 .stats-grid p { margin: .4rem 0 1rem; }
 .bar { display: grid; grid-template-columns: 6.5rem 1fr 3rem; gap: .5rem; align-items: center; margin-block: .6rem; }
-.bar span { background: #14202c; }
+.bar span { background: var(--track); }
 .bar span, .bar i { display: block; height: 10px; border-radius: 5px; }
 @media (min-width: 760px) {
   .stats-grid { grid-template-columns: 1fr 1fr; }

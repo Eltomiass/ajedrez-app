@@ -40,6 +40,7 @@ export const BOARD_THEMES: readonly BoardTheme[] = [
 ];
 
 export const DEFAULT_APPEARANCE: Appearance = {
+  appBackground: 'default',
   boardThemeId: BOARD_THEMES[0].id,
   pieceSetId: 'glyph',
   showCoordinates: true,

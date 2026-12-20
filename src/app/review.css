@@ -37,7 +37,7 @@
   position: absolute;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  background: #263443;
+  background: var(--score);
   color: white;
   font: bold .8rem system-ui;
   padding: 3px;
@@ -51,7 +51,6 @@
 }
 .review-card, .review-card article { display: grid; gap: 12px; }
 .review-card { background: var(--panel); padding: 16px; border-radius: 14px; line-height: 1.45; }
-.review-card article { border-top: 1px solid #ffffff30; padding-top: 14px; }
 .review-card :is(h2,p) { margin: 0; }
 .review-card select { font: inherit; padding: 8px; border-radius: 6px; }
 .review-card progress { width: 100%; accent-color: var(--accent); }
@@ -68,12 +67,20 @@
 @media (prefers-reduced-motion: reduce) {
   .eval-bar div { transition: none; }
 }
+@media (width < 880px) {
+  .game.review { padding-top: 8px; gap: 8px; }
+  .review header > div { flex: 1; min-width: 0; }
+  .review header h1 { font-size: 1.1rem; }
+  .review header p { font-size: .8rem; margin-top: 2px; }
+  .review aside, .review-card, .review-card article { gap: 8px; }
+  .review-card { padding: 12px; }
+}
 @media (min-width: 880px) {
   .game.review {
     width: min(96%, 1160px, 80vh + 440px);
     grid-template-columns: minmax(0, 1fr) 380px;
   }
-  .review-board { grid-template-columns: 44px minmax(0, 1fr); position: sticky; top: 12px; }
+  .review-board { grid-template-columns: 44px minmax(0, 1fr); position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); }
   .eval-bar { height: auto; flex-direction: column-reverse; }
   .eval-bar.b { flex-direction: column; }
   .review aside { height: auto; min-height: 0; }

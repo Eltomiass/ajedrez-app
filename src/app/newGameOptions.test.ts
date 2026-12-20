@@ -15,7 +15,7 @@ it('valida preferencias desconocidas y conserva los nombres locales', () => {
 it('sortea el color y guarda los datos de cada partida independientemente', () => {
   expect(gameInfo(resolveMode(input, () => .2)).white).toBe('Tú');
   const saved = createSavedGame(new ChessGame(), gameInfo(black));
-  expect(saved).toMatchObject({ white: 'Máquina (nivel 3 · Aficionado)', black: 'Tú', userColor: 'b' });
+  expect(saved).toMatchObject({ white: 'Arlong (East Blue) · Nivel 3', black: 'Tú', userColor: 'b' });
   expect(restoreMode(saved, options())).toEqual(black);
   expect(restoreMode(null, black)).toEqual(black);
   expect(restoreMode(createSavedGame(new ChessGame()), black).mode).toBe('local');
@@ -35,4 +35,10 @@ it('restaura Maia por partida y mantiene Stockfish para registros anteriores', (
   expect(restoreMode(saved, black)).toEqual(mode);
   expect(restoreMode({ ...saved, sourceInfo: { mode: 'bot' } }, mode).engine).toBe('stockfish');
   expect(options({ mode: 'bot', maiaElo: 999 })).toMatchObject({ engine: 'stockfish', maiaElo: 1200 });
+});
+
+it('restaura el nivel aunque la partida conserve el nombre antiguo', () => {
+  const saved = createSavedGame(new ChessGame(), gameInfo(black));
+  expect(restoreMode({ ...saved, white: 'Máquina (nivel 3 · Aficionado)' }, null).level).toBe(3);
+  expect(gameInfo({ ...black, level: 8 }).white).toBe('Kaido (Yonko) · Nivel 8');
 });

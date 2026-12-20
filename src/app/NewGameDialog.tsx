@@ -33,7 +33,7 @@ export function NewGameDialog({ initial, close, begin }: {
           <small>Maia aprendió de millones de partidas de personas: comete errores humanos típicos de ese nivel.</small>
         </> : <label>Nivel
           <select value={value.level} onChange={e => setValue({ ...value, level: Number(e.target.value) })}>
-            {BOT_LEVELS.map(l => <option key={l.level} value={l.level}>{l.level} · {l.name} · Elo {l.elo}</option>)}
+            {BOT_LEVELS.map(l => <option key={l.level} value={l.level}>Nivel {l.level} · {l.name} ({l.rank}) · {l.elo}</option>)}
           </select>
         </label>}
         <label>Tu color

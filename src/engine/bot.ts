@@ -10,6 +10,7 @@ import { scoreToNumber } from './uci';
 export interface BotLevel {
   level: number;
   name: string;
+  rank: string;
   /** Elo aproximado, solo orientativo. */
   elo: string;
   depth: number;
@@ -24,14 +25,14 @@ export interface BotLevel {
 }
 
 export const BOT_LEVELS: readonly BotLevel[] = [
-  { level: 1, name: 'Principiante', elo: '~400', depth: 1, multiPv: 5, mistakeRate: 0.7, maxLossCp: 900, skill: 0 },
-  { level: 2, name: 'Aprendiz', elo: '~600', depth: 2, multiPv: 5, mistakeRate: 0.5, maxLossCp: 500, skill: 1 },
-  { level: 3, name: 'Aficionado', elo: '~800', depth: 3, multiPv: 4, mistakeRate: 0.35, maxLossCp: 300, skill: 3 },
-  { level: 4, name: 'Club', elo: '~1000', depth: 5, multiPv: 4, mistakeRate: 0.25, maxLossCp: 200, skill: 5 },
-  { level: 5, name: 'Intermedio', elo: '~1300', depth: 7, multiPv: 3, mistakeRate: 0.15, maxLossCp: 120, skill: 8 },
-  { level: 6, name: 'Fuerte', elo: '~1600', depth: 9, multiPv: 3, mistakeRate: 0.08, maxLossCp: 70, skill: 12 },
-  { level: 7, name: 'Experto', elo: '~2000', depth: 12, multiPv: 2, mistakeRate: 0.03, maxLossCp: 40, skill: 16 },
-  { level: 8, name: 'Maestro', elo: '2500+', depth: 16, multiPv: 1, mistakeRate: 0, maxLossCp: 0, skill: 20 },
+  { level: 1, name: 'Alvida', rank: 'East Blue', elo: '~400', depth: 1, multiPv: 5, mistakeRate: 0.7, maxLossCp: 900, skill: 0 },
+  { level: 2, name: 'Buggy', rank: 'East Blue', elo: '~600', depth: 2, multiPv: 5, mistakeRate: 0.5, maxLossCp: 500, skill: 1 },
+  { level: 3, name: 'Arlong', rank: 'East Blue', elo: '~800', depth: 3, multiPv: 4, mistakeRate: 0.35, maxLossCp: 300, skill: 3 },
+  { level: 4, name: 'Rob Lucci', rank: 'CP9', elo: '~1000', depth: 5, multiPv: 4, mistakeRate: 0.25, maxLossCp: 200, skill: 5 },
+  { level: 5, name: 'Eustass Kid', rank: 'Supernova', elo: '~1300', depth: 7, multiPv: 3, mistakeRate: 0.15, maxLossCp: 120, skill: 8 },
+  { level: 6, name: 'Doflamingo', rank: 'Shichibukai', elo: '~1600', depth: 9, multiPv: 3, mistakeRate: 0.08, maxLossCp: 70, skill: 12 },
+  { level: 7, name: 'Akainu', rank: 'Almirante', elo: '~2000', depth: 12, multiPv: 2, mistakeRate: 0.03, maxLossCp: 40, skill: 16 },
+  { level: 8, name: 'Kaido', rank: 'Yonko', elo: '2500+', depth: 16, multiPv: 1, mistakeRate: 0, maxLossCp: 0, skill: 20 },
 ];
 
 export function botLevel(level: number): BotLevel {

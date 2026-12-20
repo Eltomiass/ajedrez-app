@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AdvantageGraph } from '../analysis/AdvantageGraph';
 import { EnginePanel, useReviewEngine } from '../analysis/EnginePanel';
 import { EvalBar } from '../analysis/EvalBar';
-import { TeacherPanel } from '../analysis/TeacherPanel';
+import { AccuracyPanel, TeacherPanel } from '../analysis/TeacherPanel';
 import { Board, type BoardProps } from '../board/Board';
 import { MAIA_ELOS } from '../engine/maia';
 import { ChessGame, fenAfterLine, parseUci, type Color, type GameSnapshot } from '../game';
@@ -165,6 +165,14 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
               <button disabled={cursor === limit} aria-label="Ir al final" onClick={() => seek(limit)}>⏭</button>
               <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar</button>
             </div>
+            <div className="review-tabs" role="group" aria-label="Panel del visor">
+              {['Profesor', 'Motor', 'Jugadas'].map(name =>
+                <button key={name} aria-pressed={tab === name}
+                  onClick={() => { setTab(name); setPreview(undefined); }}>{name}</button>)}
+            </div>
+            {tab === 'Profesor' && state.status === 'done' &&
+              <TeacherPanel elo={rating} maiaSelected={engine.choice === 'maia'} review={state.review} index={index} color={data.game.userColor}
+                onJump={jump} onVariant={openVariant} />}
             <strong aria-live="polite">{current} · {cursor} de {limit}</strong>
             {variant && <section className="review-card">
               {!showMaia && !cursor && <p>Jugada en naranja · {variant.san} / Mejor en verde · {variant.bestSan}</p>}
@@ -173,11 +181,6 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
                   onClick={() => setStep(i + 1)}>{san}</button>)}</div>
               <button onClick={() => setStep(null)}>Volver a la partida</button>
             </section>}
-            <div className="review-tabs" role="group" aria-label="Panel del visor">
-              {['Profesor', 'Motor', 'Jugadas'].map(name =>
-                <button key={name} aria-pressed={tab === name}
-                  onClick={() => { setTab(name); setPreview(undefined); }}>{name}</button>)}
-            </div>
             {state.status === 'running' && <div className="review-card">
               <span role="status">Analizando… {state.done} de {state.total} posiciones</span>
               <progress aria-label="Análisis" value={state.done} max={state.total} />
@@ -185,7 +188,6 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
                 {state.done === state.total ? 'Guardando…' : 'Cancelar'}
               </button>
             </div>}
-            <AdvantageGraph positions={positions} total={total} index={index} moves={review?.moves} onJump={jump} />
             {tab === 'Profesor' && <>
               {state.status === 'loading' && <p role="status">Cargando análisis…</p>}
               {(state.status === 'idle' || state.status === 'error') && <section className="review-card">
@@ -201,12 +203,12 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
                   {state.status === 'error' ? 'Reintentar' : 'Analizar partida'}
                 </button>
               </section>}
-              {state.status === 'done' && <>
-                {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
-                  'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
-                <TeacherPanel elo={rating} maiaSelected={engine.choice === 'maia'} review={state.review} index={index} color={data.game.userColor}
-                  onJump={jump} onVariant={openVariant} />
-              </>}
+            </>}
+            <AdvantageGraph positions={positions} total={total} index={index} moves={review?.moves} onJump={jump} />
+            {tab === 'Profesor' && state.status === 'done' && <>
+              <AccuracyPanel review={state.review} color={data.game.userColor} />
+              {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
+                'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
             </>}
             {tab === 'Motor' && <EnginePanel engine={engine} onPreview={setPreview}
               elo={elo} change={setSelectedElo} human={human}
