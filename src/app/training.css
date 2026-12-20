@@ -1,0 +1,44 @@
+.game :focus-visible { outline: 3px solid #ffd451; outline-offset: -3px; }
+.game header { gap: .6rem; }
+.game .setup { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.setup label { display: grid; gap: 5px; min-width: 0; }
+.setup select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: #17232f;
+  border: 1px solid #8294a4;
+  border-radius: 8px;
+  padding: 10px;
+}
+.game .setup button { text-transform: none; }
+.game .clock {
+  display: flex;
+  justify-content: space-between;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 12px;
+  border-radius: 8px;
+  margin-block: 6px;
+}
+.clock strong { font-size: 1.25rem; }
+.clock.active { box-shadow: inset 4px 0 var(--accent); color: var(--accent); }
+.clock .urgent { color: #ff8686; }
+.game.practice aside { height: auto; }
+.progress span { color: #ffdc54; letter-spacing: .1em; }
+.stats-grid { display: grid; gap: 16px; align-items: start; }
+.stats-grid section { background: var(--panel); padding: 18px; border-radius: 14px; }
+.stats-grid svg { width: 100%; }
+.stats-grid strong, .stats header strong { color: var(--accent); }
+.stats-grid p { margin: .4rem 0 1rem; }
+.bar { display: grid; grid-template-columns: 6.5rem 1fr 3rem; gap: .5rem; align-items: center; margin-block: .6rem; }
+.bar span { background: #14202c; }
+.bar span, .bar i { display: block; height: 10px; border-radius: 5px; }
+@media (min-width: 760px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+}
+/* Con reloj, el tablero se achica para que ambos relojes quepan en pantalla. */
+@media (min-width: 880px) {
+  .game.timed { width: min(96%, 1040px, 80vh + 220px); }
+}
