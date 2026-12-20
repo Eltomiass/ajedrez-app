@@ -1,10 +1,12 @@
-import { useTheme } from '../themes';
 import { useRef, useState } from 'react';
 import type { Color, GameSnapshot, MoveInput, Square } from '../game';
+import { useTheme } from '../themes';
+import { squareCenter } from './geometry';
 import { pieceLabel, renderPiece } from './pieces';
 import './board.css';
 
 export interface BoardProps {
+  arrows?: { from: Square; to: Square; color?: 'best' | 'played' | 'alt' }[];
   board: GameSnapshot['board'];
   orientation: Color;
   selected: Square | null;
@@ -19,7 +21,7 @@ export interface BoardProps {
 
 export function Board({
   board, orientation, selected, legalTargets, lastMove, checkSquare,
-  onSquareClick, onMove, canDrag, captureTargets = [],
+  onSquareClick, onMove, canDrag, captureTargets = [], arrows = [],
 }: BoardProps) {
   const { appearance, activePieceSet } = useTheme();
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -90,6 +92,18 @@ export function Board({
           </button>
         );
       })}
+      {arrows.length > 0 && <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+        {arrows.map(({ from, to, color = 'best' }, i) => {
+          const a = squareCenter(from, orientation);
+          const b = squareCenter(to, orientation);
+          const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+          const length = Math.hypot(b.y - a.y, b.x - a.x);
+          return <path key={i} fill={`var(--arrow-${color})`}
+            stroke={color === 'alt' ? 'var(--arrow-alt)' : 'none'} strokeWidth=".08"
+            transform={`translate(${b.x} ${b.y}) rotate(${angle})`}
+            d={`M0 0 L-.44 -.29 V-.09 H${.14 - length} V.09 H-.44 V.29 Z`} />;
+        })}
+      </svg>}
     </div>
   );
 }

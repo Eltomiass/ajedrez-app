@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Board } from '../board/Board';
-import { ChessGame, type Color, type GameSnapshot } from '../game';
+import { AdvantageGraph } from '../analysis/AdvantageGraph';
+import { EnginePanel, useReviewEngine } from '../analysis/EnginePanel';
+import { EvalBar } from '../analysis/EvalBar';
+import { TeacherPanel } from '../analysis/TeacherPanel';
+import { Board, type BoardProps } from '../board/Board';
+import { ChessGame, fenAfterLine, parseUci, type Color, type GameSnapshot } from '../game';
 import { getGame, toChessGame, type SavedGame } from '../storage';
+import { MOVE_CLASS_LABEL, MOVE_CLASS_SYMBOL } from '../teacher';
+import { useGameAnalysis } from './useAnalysis';
 import { gameDate, playersLabel, resultLabel } from './gamesFormat';
 import './game.css';
 import './review.css';
@@ -16,8 +22,23 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
   const [error, setError] = useState(false);
   const [orientation, setOrientation] = useState<Color>('w');
   const [index, setIndex] = useState(0);
+  const [tab, setTab] = useState('Profesor');
+  const [step, setStep] = useState<number | null>(null);
+  const [preview, setPreview] = useState<string>();
+  const [depth, setDepth] = useState(12);
+  const { state, start, cancel } = useGameAnalysis(data?.game ?? null);
+  const review = state.status === 'done' ? state.review : undefined;
+  const positions = state.status === 'done' ? state.analysis.positions :
+    state.status === 'running' ? state.partial : [];
+  const reviewed = review?.moves[index - 1];
+  const variant = step !== null && reviewed;
+  const line = variant ? positions[index - 1].lines[0]?.pv ?? (variant.bestMove ? [variant.bestMove] : []) : [];
+  const cursor = variant ? step : index;
   const list = useRef<HTMLOListElement>(null);
+  const board = useRef<HTMLDivElement>(null);
   const total = data?.history.length ?? 0;
+
+  const limit = variant ? variant.bestLineSan.length : total;
 
   useEffect(() => {
     let active = true;
@@ -28,6 +49,7 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
       if (!game) throw new Error('Partida no encontrada');
       const { history } = toChessGame(game).snapshot();
       setOrientation(game.userColor ?? 'w');
+      setStep(null);
       setIndex(0);
       setData({ game, history });
     }).catch(() => { if (active) setError(true); });
@@ -37,18 +59,20 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof HTMLSelectElement) return;
+      const seek = variant ? setStep : setIndex;
       switch (event.key) {
-        case 'Home': setIndex(0); break;
-        case 'End': setIndex(total); break;
-        case 'ArrowLeft': setIndex(i => Math.max(0, i - 1)); break;
-        case 'ArrowRight': setIndex(i => Math.min(total, i + 1)); break;
+        case 'Home': seek(0); break;
+        case 'End': seek(limit); break;
+        case 'ArrowLeft': seek(Math.max(0, cursor - 1)); break;
+        case 'ArrowRight': seek(Math.min(limit, cursor + 1)); break;
         default: return;
       }
       event.preventDefault();
     }
     window.addEventListener('keydown', navigate);
     return () => window.removeEventListener('keydown', navigate);
-  }, [total]);
+  }, [cursor, limit, variant]);
 
   useEffect(() => {
     const container = list.current;
@@ -59,11 +83,39 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
       item.offsetTop + item.offsetHeight > container.scrollTop + container.clientHeight) {
       container.scrollTop = item.offsetTop - (container.clientHeight - item.offsetHeight) / 2;
     }
-  }, [index]);
+  }, [index, tab, review]);
 
   const move = data?.history[index - 1];
-  const position = data && new ChessGame(move?.fenAfter ?? data.game.startFen).snapshot();
-  const current = move ? `${move.moveNumber}${move.color === 'w' ? '.' : '…'} ${move.san}` : 'Posición inicial';
+  const fen = variant ? fenAfterLine(variant.fenBefore, line, cursor) : move?.fenAfter ?? data?.game.startFen;
+  const position = fen && new ChessGame(fen).snapshot();
+  const engine = useReviewEngine(fen ?? null);
+  const saved = variant ? cursor === 0 ? positions[index - 1] : undefined : positions[index];
+  const score = engine.result?.lines[0]?.score ?? saved?.score;
+  const arrows: NonNullable<BoardProps['arrows']> = [];
+  function addArrow(uci: string | null | undefined, color: 'best' | 'played' | 'alt') {
+    const input = uci && parseUci(uci);
+    if (input) arrows.push({ ...input, color });
+  }
+  if (variant && !cursor) {
+    addArrow(variant.uci, 'played');
+    addArrow(variant.bestMove, 'best');
+  } else {
+    if (tab === 'Motor' && engine.result?.lines.some(l => l.pv[0] === preview)) addArrow(preview, 'alt');
+    addArrow(engine.result?.bestMove, 'best');
+  }
+
+  function jump(ply: number) {
+    setStep(null);
+    setIndex(ply);
+    setPreview(undefined);
+  }
+  function openVariant(firstStep: number) {
+    setStep(firstStep);
+    board.current?.scrollIntoView({ block: 'nearest' });
+  }
+  const seek = variant ? setStep : jump;
+  const current = variant ? 'Variante · ' + (variant.bestLineSan[cursor - 1] ?? 'Antes de ' + variant.san) :
+    move ? `${move.moveNumber}${move.color === 'w' ? '.' : '…'} ${move.san}` : 'Posición inicial';
 
   return (
     <main className="game review">
@@ -76,35 +128,85 @@ export function ReviewPage({ gameId, onBack }: ReviewPageProps) {
       </header>
       {error ? <p role="alert">No se pudo cargar la partida.</p> : !data || !position ?
         <p role="status">Cargando…</p> : <>
-          <div role="img" aria-label={`Tablero desde las ${orientation === 'w' ? 'blancas' : 'negras'} · ${current}`}>
-            <div inert>
-              <Board board={position.board} orientation={orientation} selected={null} legalTargets={[]}
-                lastMove={move ?? null} checkSquare={position.checkSquare}
-                canDrag={() => false} onMove={() => {}} onSquareClick={() => {}} />
+          <div className="review-board" ref={board}>
+            <EvalBar score={score} orientation={orientation} />
+            <div role="img" aria-label={`Tablero desde las ${orientation === 'w' ? 'blancas' : 'negras'} · ${current}`}>
+              <div inert>
+                <Board board={position.board} orientation={orientation} selected={null} legalTargets={[]}
+                  arrows={arrows} lastMove={variant ? parseUci(line[cursor - 1] ?? '') : move ?? null}
+                  checkSquare={position.checkSquare} canDrag={() => false} onMove={() => {}} onSquareClick={() => {}} />
+              </div>
             </div>
           </div>
           <aside aria-label="Reproducción">
             <div className="review-controls">
-              <button disabled={!index} aria-label="Ir al inicio" onClick={() => setIndex(0)}>⏮</button>
-              <button disabled={!index} aria-label="Jugada anterior" onClick={() => setIndex(index - 1)}>◀</button>
-              <button disabled={index === total} aria-label="Jugada siguiente" onClick={() => setIndex(index + 1)}>▶</button>
-              <button disabled={index === total} aria-label="Ir al final" onClick={() => setIndex(total)}>⏭</button>
+              <button disabled={!cursor} aria-label="Ir al inicio" onClick={() => seek(0)}>⏮</button>
+              <button disabled={!cursor} aria-label="Jugada anterior" onClick={() => seek(cursor - 1)}>◀</button>
+              <button disabled={cursor === limit} aria-label="Jugada siguiente" onClick={() => seek(cursor + 1)}>▶</button>
+              <button disabled={cursor === limit} aria-label="Ir al final" onClick={() => seek(limit)}>⏭</button>
               <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar</button>
             </div>
-            <section className="moves">
-              <h2 aria-live="polite">{current} · {index} de {total}</h2>
+            <strong aria-live="polite">{current} · {cursor} de {limit}</strong>
+            {variant && <section className="review-card">
+              {!cursor && <p>Jugada en naranja · {variant.san} / Mejor en verde · {variant.bestSan}</p>}
+              <div>{variant.bestLineSan.map((san, i) =>
+                <button key={i} aria-current={cursor === i + 1 ? 'step' : undefined}
+                  onClick={() => setStep(i + 1)}>{san}</button>)}</div>
+              <button onClick={() => setStep(null)}>Volver a la partida</button>
+            </section>}
+            <div className="review-tabs" role="group" aria-label="Panel del visor">
+              {['Profesor', 'Motor', 'Jugadas'].map(name =>
+                <button key={name} aria-pressed={tab === name}
+                  onClick={() => { setTab(name); setPreview(undefined); }}>{name}</button>)}
+            </div>
+            {state.status === 'running' && <div className="review-card">
+              <span role="status">Analizando… {state.done} de {state.total} posiciones</span>
+              <progress aria-label="Análisis" value={state.done} max={state.total} />
+              <button disabled={state.done === state.total} onClick={cancel}>
+                {state.done === state.total ? 'Guardando…' : 'Cancelar'}
+              </button>
+            </div>}
+            <AdvantageGraph positions={positions} total={total} index={index} moves={review?.moves} onJump={jump} />
+            {tab === 'Profesor' && <>
+              {state.status === 'loading' && <p role="status">Cargando análisis…</p>}
+              {(state.status === 'idle' || state.status === 'error') && <section className="review-card">
+                <h2>Revisión del profesor</h2>
+                {state.status === 'error' && <p role="alert">{state.message}</p>}
+                <p>El motor revisará cada jugada (puede tardar 1–3 minutos).</p>
+                <label>Profundidad <select value={depth} onChange={e => setDepth(Number(e.target.value))}>
+                  <option value={10}>Rápido (10)</option>
+                  <option value={12}>Normal (12)</option>
+                  <option value={16}>Profundo (16)</option>
+                </select></label>
+                <button className="analyze" onClick={() => start(depth)}>
+                  {state.status === 'error' ? 'Reintentar' : 'Analizar partida'}
+                </button>
+              </section>}
+              {state.status === 'done' && <>
+                {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
+                  'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
+                <TeacherPanel review={state.review} index={index} color={data.game.userColor}
+                  onJump={jump} onVariant={openVariant} />
+              </>}
+            </>}
+            {tab === 'Motor' && <EnginePanel engine={engine} onPreview={setPreview} />}
+            {tab === 'Jugadas' && <section className="moves">
               <ol ref={list} aria-label="Jugadas">
-                {data.history.map((entry, i) => (
-                  <li key={i}>
-                    <button aria-current={index === i + 1 ? 'step' : undefined} onClick={() => setIndex(i + 1)}>
-                      {entry.moveNumber}{entry.color === 'w' ? '.' : '…'} {entry.san}
+                {data.history.map((entry, i) => {
+                  const category = review?.moves[i]?.classification;
+                  return <li key={i}>
+                    <button aria-current={index === i + 1 ? 'step' : undefined} onClick={() => jump(i + 1)}>
+                      {entry.moveNumber}{entry.color === 'w' ? '.' : '…'} {entry.san}{' '}
+                      {category && <span className="badge" data-class={category} role="img"
+                        aria-label={MOVE_CLASS_LABEL[category]} title={MOVE_CLASS_LABEL[category]}>
+                        {MOVE_CLASS_SYMBOL[category] || '✓'}
+                      </span>}
                     </button>
-                  </li>
-                ))}
+                  </li>;
+                })}
               </ol>
-            </section>
+            </section>}
           </aside>
-          <aside className="analysis-slot">{/* Fase 4: barra de evaluación y análisis. */}</aside>
         </>}
     </main>
   );
