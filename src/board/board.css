@@ -1,9 +1,11 @@
-﻿.board {
+﻿:root {
   --light-square: #f4e8cd;
   --dark-square: #659088;
   --highlight: #ffdc5399;
   --legal-dot: #10383488;
   --check: #ef6960;
+}
+.board {
   display: grid;
   grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   width: 100%;
@@ -43,6 +45,10 @@
 }
 .piece.w { color: #fffefa; -webkit-text-stroke: 0.22cqw #17232b; }
 .drag {
+  display: grid;
+  place-items: center;
+  width: 12.5cqw;
+  aspect-ratio: 1;
   position: fixed;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -57,3 +63,24 @@
   background: var(--legal-dot);
 }
 .capture::after { width: 94%; background: transparent; border: 0.7cqw solid var(--legal-dot); }
+
+.piece-image {
+  width: 90%;
+  height: 90%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+.square { min-width: 0; min-height: 0; }
+.square > .piece-image { position: absolute; inset: 5%; }
+.drag, .piece-sample { grid-template: 100% / 100%; }
+.piece-sample {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  vertical-align: middle;
+}
+.piece-sample .piece { font-size: 1.75rem; -webkit-text-stroke-width: 0; }
+.piece-sample .piece.w { -webkit-text-stroke-width: .7px; }

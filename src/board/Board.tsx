@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from 'react';
+import { useTheme } from '../themes';
+import { useRef, useState } from 'react';
 import type { Color, GameSnapshot, MoveInput, Square } from '../game';
 import { pieceLabel, renderPiece } from './pieces';
 import './board.css';
@@ -20,6 +21,7 @@ export function Board({
   board, orientation, selected, legalTargets, lastMove, checkSquare,
   onSquareClick, onMove, canDrag, captureTargets = [],
 }: BoardProps) {
+  const { appearance, activePieceSet } = useTheme();
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const [drag, setDrag] = useState<{ from: Square; x: number; y: number } | null>(null);
@@ -80,11 +82,11 @@ export function Board({
                 setDrag(null);
               }
             }}>
-            {index % 8 === 0 && <small className="rank">{square[1]}</small>}
-            {index >= 56 && <small className="file">{square[0]}</small>}
+            {appearance.showCoordinates && index % 8 === 0 && <small className="rank">{square[1]}</small>}
+            {appearance.showCoordinates && index >= 56 && <small className="file">{square[0]}</small>}
             {piece && (moving
-              ? <span className="drag" style={{ left: drag.x, top: drag.y }}>{renderPiece(piece)}</span>
-              : renderPiece(piece))}
+              ? <span className="drag" style={{ left: drag.x, top: drag.y }}>{renderPiece(piece, activePieceSet)}</span>
+              : renderPiece(piece, activePieceSet))}
           </button>
         );
       })}
