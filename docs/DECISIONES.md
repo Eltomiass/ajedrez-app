@@ -60,3 +60,8 @@ La partida permanece montada y oculta para conservar la orientación y la selecc
 ## D-015 (2026-12-19) — Navegación del visor
 - La variante conserva el índice de la partida y usa un paso independiente para volver a la jugada revisada. Los saltos entre errores son circulares.
 - El motor en vivo toma el umbral del diseño de escritorio (880 px) como valor inicial. La preferencia guardada tiene prioridad. La barra usa la evaluación de la partida si aún no hay resultado en vivo para esa posición.
+
+## D-016 (2026-12-19) — Partidas locales y entrenamiento
+- El tablero interactivo comparte los controles de selección, arrastre y coronación. Cada ejercicio usa una partida independiente y solo el acierto al primer intento sube de caja.
+- newGameOptions conserva la elección de color al azar y currentGameMode guarda el color ya sorteado. Cada partida local conserva modo y nivel en sourceInfo, junto con userColor y timeClass en el registro, para recuperar sus propios ajustes al abrirla.
+- Deshacer retira la respuesta de la máquina y la jugada del usuario. Si la máquina aún piensa, se cancela la búsqueda y se retira solo la jugada del usuario.

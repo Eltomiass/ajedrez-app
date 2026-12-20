@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (F5-02, F5-03, F6-01)
+- **Hice** los ejercicios con repaso y enlace al visor, Mis errores con consejos y gráfica accesible, y las partidas locales o contra Stockfish con reloj, abandono y análisis. Pasaron TypeScript, 92 pruebas con hilos y el build PWA. Omití la copia de prebuild tras verificar que los archivos de public/engine ya eran idénticos.
+- **Falta** probar en navegador y celular el arrastre, la coronación y los ocho niveles con el motor real. Las pruebas de interacción usan jsdom y simulan la respuesta del rival. Claude queda a cargo de la revisión y el commit.
+- **Ojo con** el reloj. Al recargar o volver a abrir la partida recupera el tiempo inicial en pausa. Se activa al pulsar Reanudar reloj o al mover. El autoguardado crea el registro tras la primera jugada, así que para abandonar antes de mover uso persist.open antes de finish. Al salir del tablero se libera el motor batch para que el visor no herede el nivel de la máquina.
+
 ## 2026-12-19 — Codex (F4-02)
 - **Hice** la integración del profesor y Stockfish en el visor, con flechas, barra, gráfica, progreso, navegación de errores y variantes. Pasaron TypeScript, las 83 pruebas con hilos y el build PWA.
 - **Falta** comprobar en navegador y celular el diseño, los gestos y la cancelación con Stockfish. Claude queda a cargo de la revisión y el commit.

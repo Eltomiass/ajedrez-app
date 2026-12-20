@@ -6,11 +6,11 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 - [F2-03] Revisión cruzada final del código de Claude (fases 2–6, `review`) — **Codex**
 
 ## En curso
+
+## Hecho
 - [F5-02] Pantalla de ejercicios con tus errores (repaso espaciado) — **Codex**
 - [F5-03] Pantalla "Mis errores" (estadísticas y consejos) — **Codex**
 - [F6-01] Jugar contra la máquina (8 niveles), reloj y abandono — **Codex**
-
-## Hecho
 - [F4-02] UI de análisis + profesor en el visor: barra, motor en vivo, gráfica, explicaciones — **Codex**
 - [F4-01] Almacén de análisis y ejercicios (DB v4), `useLiveAnalysis`, `useGameAnalysis` — **Claude**
 - [F5-01] Lógica del modo profesor: clasificación, explicaciones, ejercicios, estadísticas (`src/teacher/`) — **Claude**
