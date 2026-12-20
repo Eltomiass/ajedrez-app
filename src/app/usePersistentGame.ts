@@ -42,8 +42,11 @@ export function usePersistentGame(
         const id = await getSetting<string>('currentGameId');
         const saved = id ? await getGame(id) : undefined;
         if (!cancelled && saved) {
+          // Primero reconstruir; solo si funciona se adopta el registro. Si falla, el registro
+          // guardado queda intacto (no se sobrescribe con una partida vacía).
+          const restored = toChessGame(saved);
           recordRef.current = saved;
-          onRestore(toChessGame(saved));
+          onRestore(restored);
         }
       } catch (err) {
         if (!cancelled) setError(`No se pudo recuperar la partida: ${(err as Error).message}`);
@@ -68,7 +71,9 @@ export function usePersistentGame(
     const record = recordRef.current ? updateSavedGame(recordRef.current, game) : createSavedGame(game);
     recordRef.current = record;
     saveGame(record)
-      .then(() => setSetting('currentGameId', record.id))
+      // Solo marcarla como abierta si sigue siendo la partida activa
+      // (el usuario pudo empezar otra mientras se guardaba).
+      .then(() => (recordRef.current?.id === record.id ? setSetting('currentGameId', record.id) : undefined))
       .catch((err: Error) => setError(`No se pudo guardar la partida: ${err.message}`));
     // `game` es la misma instancia mientras no se llame a load(); movesKey refleja sus cambios.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,8 +93,9 @@ export function usePersistentGame(
     },
     /** Abrir una partida guardada (desde "Mis partidas"). */
     open: (saved: SavedGame) => {
+      const restored = toChessGame(saved); // si lanza, no se toca la partida actual
       recordRef.current = saved;
-      onRestore(toChessGame(saved));
+      onRestore(restored);
       void setSetting('currentGameId', saved.id);
     },
   };

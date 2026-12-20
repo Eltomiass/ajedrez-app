@@ -39,12 +39,17 @@ export class ChessGame {
 
   // ---------- Construcción desde datos guardados ----------
 
-  /** Reconstruye una partida a partir de la lista de jugadas UCI (formato de guardado). */
+  /**
+   * Reconstruye una partida a partir de la lista de jugadas UCI (formato de guardado).
+   * Solo exige que cada jugada sea legal: NO aplica la política de fin automático de `play()`,
+   * porque una partida real (p. ej. de chess.com) puede seguir tras tablas reclamables
+   * (triple repetición, 50 movimientos).
+   */
   static fromUciMoves(uciMoves: readonly string[], startFen: string = STANDARD_START_FEN): ChessGame {
     const game = new ChessGame(startFen);
     for (const uci of uciMoves) {
       const parsed = parseUci(uci);
-      if (!parsed || !game.play(parsed)) {
+      if (!parsed || !game.applyLegalMove(parsed)) {
         throw new Error(`Jugada inválida al reconstruir la partida: ${uci}`);
       }
     }
@@ -137,20 +142,23 @@ export class ChessGame {
    */
   play(input: MoveInput): PlayedMove | null {
     if (this.isOver()) return null;
-    let move: Move;
-    try {
-      move = this.chess.move({ from: input.from, to: input.to, promotion: input.promotion ?? 'q' });
-    } catch {
-      return null;
-    }
-    return toPlayedMove(move, this.chess.history().length);
+    return this.applyLegalMove(input);
   }
 
   /** Deshace la última jugada. Devuelve la jugada deshecha o null si no había. */
   undo(): PlayedMove | null {
-    const plies = this.chess.history().length;
     const move = this.chess.undo();
-    return move ? toPlayedMove(move, plies) : null;
+    return move ? toPlayedMove(move) : null;
+  }
+
+  /** Aplica una jugada si es legal, sin mirar si la partida ya terminó. */
+  private applyLegalMove(input: MoveInput): PlayedMove | null {
+    try {
+      const move = this.chess.move({ from: input.from, to: input.to, promotion: input.promotion ?? 'q' });
+      return toPlayedMove(move);
+    } catch {
+      return null;
+    }
   }
 
   // ---------- Exportar ----------
@@ -176,7 +184,7 @@ export class ChessGame {
   snapshot(): GameSnapshot {
     const c = this.chess;
     const verbose = c.history({ verbose: true });
-    const history = verbose.map((m, i) => toPlayedMove(m, i + 1));
+    const history = verbose.map((m) => toPlayedMove(m));
     const inCheck = c.inCheck();
     return {
       fen: c.fen(),
@@ -205,12 +213,8 @@ export function parseUci(uci: string): MoveInput | null {
   return { from: match[1], to: match[2], promotion: match[3] as PromotionPiece | undefined };
 }
 
-/**
- * `ply` es la cantidad de medias jugadas hechas incluyendo esta (1 = primera de blancas).
- * Se usa solo para el número de jugada mostrado; si la partida empieza desde un FEN
- * con negras a mover, se corrige con el número que trae el FEN (ver moveNumberFromFen).
- */
-function toPlayedMove(m: Move, ply: number): PlayedMove {
+/** Convierte la jugada de chess.js a nuestro tipo. El número de jugada sale del FEN previo. */
+function toPlayedMove(m: Move): PlayedMove {
   return {
     from: m.from,
     to: m.to,
@@ -220,14 +224,14 @@ function toPlayedMove(m: Move, ply: number): PlayedMove {
     piece: m.piece,
     captured: m.captured,
     promotion: m.promotion as PromotionPiece | undefined,
-    moveNumber: moveNumberFromFen(m.before, ply),
+    moveNumber: moveNumberFromFen(m.before),
     fenAfter: m.after,
   };
 }
 
-function moveNumberFromFen(fenBefore: string, ply: number): number {
+function moveNumberFromFen(fenBefore: string): number {
   const n = Number(fenBefore.split(' ')[5]);
-  return Number.isFinite(n) && n > 0 ? n : Math.ceil(ply / 2);
+  return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
 function findKing(c: Chess, color: Color): Square | null {
