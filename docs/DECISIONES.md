@@ -69,3 +69,9 @@ La partida permanece montada y oculta para conservar la orientación y la selecc
 ## D-017 (2026-12-19) — Logo y Sombrero de paja
 - El logo recibe la acción de inicio por contexto para compartir la navegación al tablero entre las siete páginas. En Apariencia se conserva la partida montada.
 - Sombrero de paja reutiliza las imágenes de Moderno salvo los reyes. Ambos comparten el dibujo y distinguen el bando por el pantalón, la base y el contorno.
+
+## D-018 (2026-12-19) — Maia 3 como segundo motor (humano), sin quitar Stockfish
+- **Qué:** `maia3-js` 0.2.0 (MIT, de un autor de la comunidad; sin scripts de instalación; código revisado) + `onnxruntime-web` 1.31.1 (MIT, de Microsoft), versiones fijadas. Modelo Maia 3 de 5M parámetros (≈22 MB, incluido en el paquete).
+- **Por qué:** Stockfish dice la jugada perfecta; Maia predice qué jugaría una persona de cierto Elo. Sirve para un rival que se equivoca como humano y para que el profesor diga "el 60 % de tu nivel también lo habría jugado". Medido en el navegador: carga ≈1,5 s, ≈40 ms por posición. El usuario elige motor (Stockfish o Maia).
+- **Cómo:** `scripts/copy-engine.mjs` copia el modelo a `public/engine/maia/` y el `.wasm` de ONNX Runtime (versión solo-WebAssembly, alias en `vite.config.ts`) a `public/engine/ort/`. Se cargan de forma diferida: NO se descargan al instalar la PWA, solo la primera vez que se usa Maia; luego quedan en caché (funciona sin internet). Se quita del build la copia duplicada del `.wasm` que genera Vite.
+- **Licencia:** los pesos de Maia 3 son **AGPL-3.0** (según sus autores, CSSLab). Uso personal: sin problema. Si algún día se publica la app, el código tendría que publicarse bajo AGPL-3.0 (además de la GPL-3.0 de Stockfish).
