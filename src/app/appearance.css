@@ -1,0 +1,77 @@
+.game.appearance {
+  width: min(100%, 1080px);
+  padding-inline: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.appearance header { padding: 0; }
+.preview { width: min(100%, 340px); margin: auto; }
+.preview .board { touch-action: auto; }
+.preview label, .colors label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+}
+.preview input { width: 20px; height: 20px; accent-color: var(--accent); }
+.settings { display: grid; gap: 16px; min-width: 0; }
+.settings section {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.settings p { color: #cfdeeb; }
+.settings button, .slots label, .settings input[type=text] {
+  font: 600 .92rem system-ui;
+  color: inherit;
+  border: 0;
+  border-radius: 9px;
+  background: #394d60;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+}
+.settings button:enabled, .settings input[type=color], .slots input { cursor: pointer; }
+.settings button:enabled:hover, .slots label:hover { background: #496179; }
+.choices, .slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 10px;
+}
+.choices [aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent);
+  background: #27494d;
+}
+.swatch, .samples {
+  display: flex;
+  justify-content: center;
+  height: 32px;
+  border-radius: 5px;
+  margin-bottom: 6px;
+  background: #97acb8;
+}
+.samples .piece-sample { width: min(25%, 2rem); min-width: 0; }
+.samples .piece { font-size: 1.45rem; }
+.settings .remove { color: #ffc3bb; background: transparent; }
+.colors { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+.colors input { width: 44px; height: 36px; padding: 0; border: 0; background: none; }
+.settings input:is([type=text], [multiple]) { display: block; margin-top: 8px; width: 100%; }
+.settings input::placeholder { color: #cfdeeb; }
+.settings ::file-selector-button { min-height: 44px; border-radius: 8px; border: none; cursor: pointer; }
+.slots { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 16px; }
+.slots label { position: relative; display: grid; justify-items: center; }
+.slots img, .slots span { width: 40px; height: 40px; object-fit: contain; text-align: center; font: 28px/40px system-ui; }
+.slots input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.slots label:focus-within, .settings button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.settings .save { margin-top: 12px; color: #133731; background: var(--accent); }
+.settings .save:enabled:hover { background: #bcf5e4; }
+@media (max-width: 460px) {
+  .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 880px) {
+  .game.appearance { grid-template-columns: 36% minmax(0, 1fr); }
+  .preview { position: sticky; top: 16px; margin: 0 auto; width: min(100%, 80vh); }
+}

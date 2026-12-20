@@ -1,6 +1,7 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useTheme } from '../themes';
+import { useEffect, useRef, useState } from 'react';
 import { Board } from '../board/Board';
-import { pieceNames } from '../board/pieces';
+import { pieceNames, renderPiece } from '../board/pieces';
 import type { Color, GameSnapshot, MoveInput, Square } from '../game';
 import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
@@ -46,7 +47,11 @@ function MoveList({ history }: Pick<GameSnapshot, 'history'>) {
   );
 }
 
-export function GamePage({ onShowGames }: { onShowGames?: () => void }) {
+export function GamePage({ onShowGames, onShowAppearance }: {
+  onShowGames?: () => void;
+  onShowAppearance?: () => void;
+}) {
+  const { activePieceSet } = useTheme();
   const { snapshot, game, play, undo, reset, load } = useChessGame();
   const persist = usePersistentGame(game, snapshot, load);
   const [orientation, setOrientation] = useState<Color>('w');
@@ -91,6 +96,7 @@ export function GamePage({ onShowGames }: { onShowGames?: () => void }) {
       <header>
         <h1>Ajedrez</h1>
         {onShowGames && <button onClick={onShowGames}>Mis partidas</button>}
+        {onShowAppearance && <button onClick={onShowAppearance}>Apariencia</button>}
         <div role="status" className={'turn ' + turn}>{statusText(snapshot)}</div>
       </header>
       {persist.error && <p role="alert">{persist.error}</p>}
@@ -111,7 +117,7 @@ export function GamePage({ onShowGames }: { onShowGames?: () => void }) {
         <form method="dialog">
           {(['q', 'r', 'b', 'n'] as const).map(promotion => (
             <button key={promotion} onClick={() => pending && play({ ...pending, promotion })}>
-              {pieceNames[promotion]}
+              <span className="piece-sample">{renderPiece({ color: turn, type: promotion }, activePieceSet)}</span> {pieceNames[promotion]}
             </button>
           ))}
           <button>Cancelar</button>
