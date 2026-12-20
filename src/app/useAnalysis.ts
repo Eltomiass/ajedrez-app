@@ -82,6 +82,7 @@ export function useGameAnalysis(game: SavedGame | null) {
     return () => {
       active = false;
       abortRef.current?.abort();
+      abortRef.current = null; // el análisis de la partida anterior ya no debe mostrarse
     };
   }, [game]);
 
@@ -108,10 +109,12 @@ export function useGameAnalysis(game: SavedGame | null) {
         const before = (await listExercises()).length;
         await saveExercises(exercisesFromReview(game.id, review, analysis, game.userColor));
         const newExercises = (await listExercises()).length - before;
-        if (!ctrl.signal.aborted) setState({ status: 'done', analysis, review, newExercises });
+        // Si el análisis llegó al final ya está guardado: se muestra aunque se haya pulsado
+        // "Cancelar" en el último instante. Solo se ignora si otro análisis lo reemplazó.
+        if (abortRef.current === ctrl) setState({ status: 'done', analysis, review, newExercises });
       } catch (err) {
-        if (!ctrl.signal.aborted) setState({ status: 'error', message: (err as Error).message });
-        else setState({ status: 'idle' });
+        if (abortRef.current !== ctrl) return;
+        setState(ctrl.signal.aborted ? { status: 'idle' } : { status: 'error', message: (err as Error).message });
       }
     },
     [game],
