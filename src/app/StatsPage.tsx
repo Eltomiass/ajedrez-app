@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { advice } from '../analysis/advice';
 import { graphX, graphY } from '../analysis/graph';
+import { analysisKey } from '../engine';
 import { getGame, listAnalyses } from '../storage';
 import { computeStats, MOTIF_LABEL, MOVE_CLASS_LABEL, type MistakeStats, type MoveClass, type ReviewedGame } from '../teacher';
 
 async function loadStats() {
   const analyses = await listAnalyses();
-  const games = await Promise.all(analyses.map(async ({ gameId, review }): Promise<ReviewedGame | null> => {
+  const games = await Promise.all(analyses.map(async ({ gameId, review, analysis }): Promise<ReviewedGame | null> => {
     const game = await getGame(gameId);
-    return game ? { gameId, review, userColor: game.userColor, playedAt: game.playedAt ?? game.createdAt } : null;
+    // Si la partida cambió después de analizarla, ese análisis ya no vale.
+    const current = game && analysis.key === analysisKey(game.startFen, game.moves);
+    return current ? { gameId, review, userColor: game.userColor, playedAt: game.playedAt ?? game.createdAt } : null;
   }));
   return computeStats(games.filter(g => g !== null));
 }

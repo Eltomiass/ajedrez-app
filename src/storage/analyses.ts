@@ -30,6 +30,31 @@ export async function saveExercises(list: Exercise[]): Promise<number> {
   return added;
 }
 
+/**
+ * Deja los ejercicios de una partida iguales a los de su último análisis.
+ * - Conserva el progreso (cajas, intentos) de los que siguen siendo el mismo ejercicio
+ *   (misma posición y mismas soluciones).
+ * - Borra los que ya no corresponden (p. ej. si deshiciste jugadas y jugaste otra cosa).
+ * Devuelve cuántos ejercicios son nuevos.
+ */
+export async function syncGameExercises(gameId: string, list: Exercise[]): Promise<number> {
+  const db = await getDb();
+  const tx = db.transaction('exercises', 'readwrite');
+  const old = new Map((await tx.store.index('by-game').getAll(gameId)).map((e) => [e.id, e]));
+  let added = 0;
+  for (const ex of list) {
+    const prev = old.get(ex.id);
+    old.delete(ex.id);
+    const same = prev && prev.fen === ex.fen && prev.solutions.join() === ex.solutions.join();
+    if (same) continue; // se queda tal cual, con su progreso
+    await tx.store.put(ex);
+    added++;
+  }
+  for (const id of old.keys()) await tx.store.delete(id);
+  await tx.done;
+  return added;
+}
+
 export async function updateExercise(ex: Exercise): Promise<void> {
   await (await getDb()).put('exercises', ex);
 }

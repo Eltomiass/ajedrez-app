@@ -107,5 +107,6 @@ export function savedGameToPgn(saved: SavedGame): string {
     black: saved.black,
     date: new Date(saved.createdAt),
     event: saved.source === 'local' ? 'Partida local' : undefined,
+    result: saved.result,
   });
 }

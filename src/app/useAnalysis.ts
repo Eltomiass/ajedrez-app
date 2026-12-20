@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analysisKey, analyzeGame, type AnalysisResult, type GameAnalysis } from '../engine';
-import { getAnalysis, listExercises, saveAnalysis, saveExercises, type SavedGame } from '../storage';
+import { getAnalysis, saveAnalysis, syncGameExercises, type SavedGame } from '../storage';
 import { exercisesFromReview, reviewGame, type GameReview } from '../teacher';
 import { getEngine } from './engineService';
 
@@ -106,9 +106,10 @@ export function useGameAnalysis(game: SavedGame | null) {
         });
         const review = reviewGame(game.moves, analysis);
         await saveAnalysis({ gameId: game.id, analysis, review });
-        const before = (await listExercises()).length;
-        await saveExercises(exercisesFromReview(game.id, review, analysis, game.userColor));
-        const newExercises = (await listExercises()).length - before;
+        const newExercises = await syncGameExercises(
+          game.id,
+          exercisesFromReview(game.id, review, analysis, game.userColor),
+        );
         // Si el análisis llegó al final ya está guardado: se muestra aunque se haya pulsado
         // "Cancelar" en el último instante. Solo se ignora si otro análisis lo reemplazó.
         if (abortRef.current === ctrl) setState({ status: 'done', analysis, review, newExercises });

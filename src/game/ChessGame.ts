@@ -19,6 +19,8 @@ export interface PgnHeaders {
   black?: string;
   event?: string;
   date?: Date;
+  /** Resultado guardado (p. ej. por tiempo o abandono, que el tablero no puede deducir). */
+  result?: GameResult;
 }
 
 /**
@@ -184,7 +186,8 @@ export class ChessGame {
     for (const m of this.chess.history({ verbose: true })) {
       pgnGame.move({ from: m.from, to: m.to, promotion: m.promotion });
     }
-    pgnGame.setHeader('Result', this.result());
+    const boardResult = this.result();
+    pgnGame.setHeader('Result', boardResult === '*' && headers.result ? headers.result : boardResult);
     return pgnGame.pgn();
   }
 
