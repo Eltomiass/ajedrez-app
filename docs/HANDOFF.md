@@ -4,6 +4,16 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Claude (revisión de F1-08)
+- **Hice:** revisé GamesPage, gamesFormat y la navegación: correctos. Ordené los imports de App.tsx (tenía un BOM). Probé en navegador: lista, abrir, borrar (también la abierta) OK. Arreglé un detalle de `usePersistentGame`: al abrir una partida se volvía a guardar y cambiaba su fecha; ahora solo guarda si cambian las jugadas.
+- **Falta:** F1-10 (`/codex:review` de mi código) y F1-11 (cierre; probar instalación con `npm run build` + `npm run preview`).
+- **Ojo con:** exportar/copiar PGN no se probó a mano (descarga y portapapeles).
+
+## 2026-12-19 — Codex (F1-08)
+- **Hice** la pantalla adaptable «Mis partidas» con apertura, borrado confirmado, descarga y copia de PGN. Pasaron TypeScript, las 30 pruebas y la compilación PWA.
+- **Falta** probar en navegador y celular, revisar y hacer el commit con Claude.
+- **Ojo con** Vitest. Usé `--pool=threads` por `spawn EPERM`. El nombre del PGN usa la fecha local de creación. La lista muestra la última modificación.
+
 ## 2026-12-19 — Claude (revisión de F1-03 a F1-06, cierre de F1-07 y F1-09)
 - **Hice:** revisé el código de Codex (Board, GamePage, pruebas): correcto, sin cambios necesarios. Probé en navegador: clic-clic, arrastre, autoguardado tras recargar y vista de celular OK. Arreglé lo que Codex señaló: `startNew()` ahora borra `currentGameId`. Hice los commits del trabajo de Codex.
 - **Falta:** F1-08 (Mis partidas: usar `listGames`, `deleteGame`, `savedGameToPgn` y `persist.open(saved)`), F1-10 (`/codex:review` de mi código), F1-11. Probar instalación PWA con `npm run build` + `npm run preview` (el service worker no corre en `npm run dev`).
