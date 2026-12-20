@@ -36,3 +36,23 @@ GamePage controla selección, destinos y coronación para que ambos gestos usen 
 
 ## D-010 (2026-12-19) — Vista previa de Apariencia
 La partida permanece montada y oculta para conservar la orientación y la selección. La vista previa reutiliza Board en un contenedor inerte con una posición independiente que muestra jaque, destinos y última jugada.
+
+## D-011 (2026-12-19) — Stockfish 19 "lite single-threaded" (paquete npm `stockfish` 19.0.2, fijado)
+- **Por qué:** ≈1,8 MB (el completo pesa ≈94 MB), un solo hilo → no necesita cabeceras COOP/COEP y corre en cualquier celular y hosting estático. Sigue siendo muchísimo más fuerte que cualquier humano.
+- `scripts/copy-engine.mjs` lo copia a `public/engine/` antes de `dev`/`build` (no se versiona). La PWA lo guarda para usarlo sin internet.
+- **Licencia:** Stockfish es GPL-3.0. Uso personal: sin problema. Si algún día se publica la app, el código de la app debe distribuirse también bajo GPL-3.0 (se incluye `COPYING-stockfish.txt`).
+- En Node (pruebas) el motor responde de forma síncrona; por eso `Engine` registra la espera antes de enviar cada orden.
+
+## D-012 (2026-12-19) — Clasificación de jugadas por probabilidad de ganar
+- Se usa la fórmula de Lichess (centipeones → % de ganar). Pérdida = % antes (con la mejor) − % después.
+- Umbrales: imprecisión ≥ 5, error ≥ 10, error grave ≥ 18 puntos. (Perder un peón en posición igualada ≈ 9; una pieza menor ≈ 25.)
+- "Genial": la mejor jugada siendo un sacrificio correcto, o la única buena (la 2.ª opción era ≥ 15 puntos peor), en posiciones no decididas.
+- Explicaciones: reglas en `src/teacher/explain.ts`, de la más grave a la más suave (mate permitido, mate no visto, horquilla sufrida, pieza colgada/descuidada/no salvada, táctica o horquilla no vista, captura gratis, coronación, rey descuidado, dama temprano, posicional).
+
+## D-013 (2026-12-19) — Versiones de la base de datos (IndexedDB `ajedrez-app`)
+- v1 partidas + ajustes · v2 juegos de piezas · v3 índice `by-sourceUrl` (no importar duplicados) · v4 análisis y ejercicios.
+- Ejercicios con repaso espaciado (cajas de Leitner: 0, 1, 3, 7, 14, 30 días; si fallas vuelve en 10 min).
+- Borrar una partida borra su análisis y sus ejercicios.
+
+## D-014 (2026-12-19) — Rival automático para principiantes
+- 8 niveles (~400 a 2500+). En niveles bajos: poca profundidad y elección al azar entre varias candidatas que no pierdan "demasiado", para que cometa descuidos humanos (Stockfish con "Skill Level" bajo sigue siendo muy fuerte para un principiante).
