@@ -2,12 +2,12 @@
 
 Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/terminar.
 
-## Pendiente (Fase 1)
-- [F1-10] Revisión del código de Codex — **Claude**; `/codex:review` del código de Claude — **Codex**
-- [F1-11] Cierre de fase: actualizar docs, commit, (opcional) subir a GitHub — **Claude**
+## Pendiente
+- [F2-02] Juegos de piezas SVG propios + pantalla "Apariencia" + integrar tema en el tablero — **Codex**
+- [F2-03] Revisión cruzada fase 2 — **Claude/Codex**
 
 ## En curso
-_(nada)_
+- [F2-01] Modelo de temas, temas predefinidos, guardado (DB v2 `pieceSets`), `ThemeProvider` — **Claude**
 
 ## Hecho
 - [F0-01] Plugin de Codex instalado y verificado — **Claude**
@@ -21,3 +21,5 @@ _(nada)_
 - [F1-07] Módulo `storage/` (IndexedDB) + hook `usePersistentGame` con autoguardado — **Claude**
 - [F1-08] Pantalla "Mis partidas" (lista, abrir, borrar, exportar PGN) — **Codex**
 - [F1-09] PWA: manifiesto, íconos provisionales (`scripts/make-icons.mjs`), service worker — **Claude**
+- [F1-10] Revisión cruzada: Codex revisó todo (4 hallazgos, corregidos en `eb2f4b7`) — **Codex/Claude**
+- [F1-11] Cierre de fase 1 (falta prueba de instalación sin internet por el usuario en Chrome) — **Claude**

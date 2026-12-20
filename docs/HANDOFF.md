@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Claude (cierre de fase 1)
+- **Hice:** corregí los 4 hallazgos de la revisión de Codex (restauración que podía borrar una partida, carrera al guardar, PGN que sigue tras tablas reclamables, reconstrucción cuadrática) + 4 pruebas nuevas. El usuario pidió avanzar todas las fases sin visto bueno por fase.
+- **Falta:** fase 2 en adelante (ver `docs/PLAN.md`).
+- **Ojo con:** el navegador integrado de Claude no registra service workers ("unknown error when fetching the script"); `dist/sw.js` se genera bien y precachea todo. Prueba real de instalación: el usuario en Chrome.
+
 ## 2026-12-19 — Claude (revisión de F1-08)
 - **Hice:** revisé GamesPage, gamesFormat y la navegación: correctos. Ordené los imports de App.tsx (tenía un BOM). Probé en navegador: lista, abrir, borrar (también la abierta) OK. Arreglé un detalle de `usePersistentGame`: al abrir una partida se volvía a guardar y cambiaba su fecha; ahora solo guarda si cambian las jugadas.
 - **Falta:** F1-10 (`/codex:review` de mi código) y F1-11 (cierre; probar instalación con `npm run build` + `npm run preview`).
