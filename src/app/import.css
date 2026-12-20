@@ -40,13 +40,14 @@
 .import-page .months {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
-  max-height: 30vh;
-  overflow: auto;
   margin-block: 12px;
 }
 .months label { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
 .months input { width: 20px; height: 20px; }
 .import-page input, .import-page progress { accent-color: var(--accent); }
 .import-page progress { display: block; width: 100%; margin-bottom: 12px; }
-.import-page ul { max-height: 14rem; overflow: auto; }
 .import-page [role=alert] { color: #ffc3bb; }
+@media (min-width: 880px) {
+  .import-page .months { max-height: 30vh; overflow: auto; }
+  .import-page ul { max-height: 14rem; overflow: auto; }
+}

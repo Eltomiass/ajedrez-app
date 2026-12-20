@@ -10,9 +10,10 @@ const config: CapacitorConfig = {
   appName: 'Ajedrez',
   webDir: 'dist',
   ios: {
-    // Fondo mientras carga (igual que el de la app) y sin rebote al desplazar.
+    // Fondo mientras carga (igual que el de la app). Toda la página se desplaza (como chess.com);
+    // el espacio de la isla dinámica y la barra de inicio lo reserva el CSS con env(safe-area-inset-*).
     backgroundColor: '#1f2937',
-    scrollEnabled: false,
+    scrollEnabled: true,
     contentInset: 'never',
   },
 };

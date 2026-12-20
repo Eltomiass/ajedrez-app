@@ -46,8 +46,8 @@
 .game button:disabled { opacity: .5; cursor: default; }
 .game :is(header, aside, dialog, .games-actions) button:enabled:hover { filter: brightness(1.15); }
 .moves, .game dialog { background: var(--panel); padding: 18px; border-radius: 14px; color: inherit; border: none; }
-.moves { display: flex; flex-direction: column; min-height: 0; max-height: 16rem; }
-.moves ol { margin: 0; padding: 0; overflow: auto; }
+.moves { display: flex; flex-direction: column; min-height: 0; }
+.moves ol { margin: 0; padding: 0; }
 .moves li { display: grid; grid-template-columns: 1fr 2fr 2fr; padding: 8px; }
 .moves li:nth-child(odd) { background: #ffffff08; }
 .moves span, .moves p { color: #bfceda; }
@@ -61,7 +61,8 @@
   }
   .game header, .game aside { padding: 0; }
   .game aside { height: 0; min-height: 100%; }
-  .moves { order: -1; flex: 1; max-height: none; }
+  .moves { order: -1; flex: 1; }
+  .moves ol { overflow: auto; }
 }
 
 .game header button.app-logo {

@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (área segura y desplazamiento en iPhone)
+
+- Reservé los cuatro márgenes seguros en `body`. Por debajo de 880 px, las listas de jugadas e importación crecen con la página. El tablero conserva el arrastre.
+- Pasaron TypeScript, 109 pruebas y la compilación. Falta verificar en iPhone con isla dinámica el encabezado y el acceso a «Analizar esta partida» al deslizar fuera del tablero.
+
 ## 2026-12-19 — Claude (IPA para iPhone)
 - **Hice:** Capacitor 9.2, capacitor.config.ts, flujo .github/workflows/ios.yml (pruebas → build → cap add ios → íconos → xcodebuild sin firma → Ajedrez.ipa en una Release), íconos PNG del rey Sombrero de paja, newId() con respaldo, sin service worker en la app nativa. Pasan 109 pruebas y el build.
 - **Falta:** subir el repo a GitHub y que corra el flujo por primera vez; probar el IPA firmado con Signulous en el iPhone.

@@ -12,6 +12,8 @@ body,
 }
 
 body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: #1f2937;
   color: #f3f4f6;
