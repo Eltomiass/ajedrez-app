@@ -12,6 +12,9 @@ import { usePersistentGame } from './usePersistentGame';
 import './game.css';
 
 const sides = { w: 'blancas', b: 'negras' };
+
+/** Reloj guardado al salir del tablero (vive mientras la app esté abierta; al recargar se pierde). */
+let parkedClock: { gameId: string; plies: number; clock: ClockState; before: ClockState[] } | null = null;
 const reasons = {
   stalemate: 'ahogado',
   threefold: 'triple repetición',
@@ -107,6 +110,12 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
       const value = restoreMode(saved, current);
       setPreferences(options(last));
       configure(value);
+      const parked = parkedClock;
+      parkedClock = null;
+      if (parked && saved && parked.gameId === saved.id && parked.plies === saved.moves.length) {
+        setClock(parked.clock);
+        beforeMoves.current = parked.before;
+      }
       if (saved) {
         void setSetting('currentGameMode', value).catch(() => setWarning('No se pudo guardar el modo de partida.'));
       }
@@ -185,6 +194,18 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     };
   }, [thinking, failed, fen, mode]);
   useEffect(() => () => releaseEngine('bot'), []);
+
+  // Al salir del tablero (Mis partidas, Apariencia…) se guarda el tiempo que queda,
+  // para que al volver no se reinicie el reloj.
+  const latest = useRef({ clock, plies: history.length, before: beforeMoves.current });
+  latest.current = { clock, plies: history.length, before: beforeMoves.current };
+  useEffect(() => () => {
+    const { clock: c, plies, before } = latest.current;
+    const id = persist.current()?.id;
+    // Solo guardar (nunca borrar aquí): en desarrollo React monta y desmonta dos veces al empezar.
+    if (c && id) parkedClock = { gameId: id, plies, clock: pause(c, performance.now()), before };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function begin(input: Options) {
     const value = resolveMode(input);
