@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-19 — Codex (F4-02)
+- **Hice** la integración del profesor y Stockfish en el visor, con flechas, barra, gráfica, progreso, navegación de errores y variantes. Pasaron TypeScript, las 83 pruebas con hilos y el build PWA.
+- **Falta** comprobar en navegador y celular el diseño, los gestos y la cancelación con Stockfish. Claude queda a cargo de la revisión y el commit.
+- **Ojo con** la cancelación durante el guardado. El visor desactiva Cancelar al completar la última posición porque `useGameAnalysis` puede quedar en `running` si se cancela en ese momento. No modifiqué el hook.
+
 ## 2026-12-19 — Codex (F3-02)
 - **Hice** la importación desde chess.com y PGN, los filtros y la paginación de Mis partidas, el visor de solo lectura y pruebas de formato. Pasaron TypeScript y el build PWA.
 - **Falta** comprobar en navegador y celular la descarga real, la cancelación y el visor. Claude tiene disponible el espacio `analysis-slot` para la fase 4.

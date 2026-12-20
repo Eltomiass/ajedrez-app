@@ -56,3 +56,7 @@ La partida permanece montada y oculta para conservar la orientación y la selecc
 
 ## D-014 (2026-12-19) — Rival automático para principiantes
 - 8 niveles (~400 a 2500+). En niveles bajos: poca profundidad y elección al azar entre varias candidatas que no pierdan "demasiado", para que cometa descuidos humanos (Stockfish con "Skill Level" bajo sigue siendo muy fuerte para un principiante).
+
+## D-015 (2026-12-19) — Navegación del visor
+- La variante conserva el índice de la partida y usa un paso independiente para volver a la jugada revisada. Los saltos entre errores son circulares.
+- El motor en vivo toma el umbral del diseño de escritorio (880 px) como valor inicial. La preferencia guardada tiene prioridad. La barra usa la evaluación de la partida si aún no hay resultado en vivo para esa posición.

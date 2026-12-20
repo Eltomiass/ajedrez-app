@@ -7,9 +7,9 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 - [F5-02] UI de ejercicios y estadísticas de errores — **Codex**
 
 ## En curso
-- [F4-02] UI de análisis + profesor en el visor: barra, motor en vivo, gráfica, explicaciones — **Codex**
 
 ## Hecho
+- [F4-02] UI de análisis + profesor en el visor: barra, motor en vivo, gráfica, explicaciones — **Codex**
 - [F4-01] Almacén de análisis y ejercicios (DB v4), `useLiveAnalysis`, `useGameAnalysis` — **Claude**
 - [F5-01] Lógica del modo profesor: clasificación, explicaciones, ejercicios, estadísticas (`src/teacher/`) — **Claude**
 - [F3-02] UI: pantalla Importar, filtros en Mis partidas, visor de partidas — **Codex**
