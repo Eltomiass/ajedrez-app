@@ -1,0 +1,14 @@
+.review header { overflow-wrap: anywhere; }
+.review header p { color: #bfceda; margin: 6px 0 0; }
+.review .board { touch-action: auto; }
+.review-controls { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; gap: 6px; }
+.review .moves ol {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.review .moves li { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; }
+.review .moves button { background: transparent; overflow-wrap: anywhere; }
+.review .moves button[aria-current] { background: var(--accent); color: #133731; }
+.review .analysis-slot:empty { display: none; }
