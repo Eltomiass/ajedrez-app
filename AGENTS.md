@@ -29,6 +29,8 @@ motor **Stockfish (WebAssembly)** corriendo en el navegador.
 5. **No instales dependencias nuevas** sin que la tarea lo indique o sin anotarlo en `docs/DECISIONES.md`.
 6. **Antes de cerrar una tarea de código**: `npm run build` y `npm test` deben pasar.
 7. No subas secretos ni datos personales al repositorio.
+8. Archivos de texto en **UTF-8 sin BOM**. Los `import` van todos juntos al principio del archivo (primero paquetes, luego archivos propios).
+9. Codex trabaja dentro de un sandbox donde `.git` es de solo lectura: **Codex no hace commits**; Claude revisa y commitea (ver D-008).
 
 ## Estructura prevista (se completa en la fase 1)
 ```
