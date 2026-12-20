@@ -1,16 +1,28 @@
 import { createContext, useContext } from 'react';
+import { strawHat } from '../themes/pieces/strawHat';
 
 export const HomeContext = createContext<() => void>(() => {});
+
+/** El logo de la app es el rey "Sombrero de paja" (el mismo que se usa para jugar). */
+export const LOGO_IMAGE = strawHat.images.wK;
+
+/** Pone el rey como ícono de la pestaña del navegador. */
+export function setFavicon(): void {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.append(link);
+  }
+  link.type = 'image/svg+xml';
+  link.href = LOGO_IMAGE;
+}
 
 export function Logo() {
   const onHome = useContext(HomeContext);
   return (
     <button type="button" className="app-logo" aria-label="Ir al inicio" onClick={onHome}>
-      <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="currentColor">
-        <circle cx="20" cy="20" r="19" />
-        <path fill="var(--panel)" d="M18.5 6h3v3h3v3h-3v3h-3v-3h-3V9h3z
-          M8 15l7 4 5-4 5 4 7-4-5 11H13zM13 28h14l2 3H11z" />
-      </svg>
+      <img src={LOGO_IMAGE} alt="" width="44" height="44" />
       <span>Ajedrez</span>
     </button>
   );
