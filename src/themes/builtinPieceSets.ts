@@ -1,3 +1,5 @@
+import { modern } from './pieces/modern';
+import { classic } from './pieces/classic';
 import type { PieceSet } from './types';
 
 /**
@@ -7,4 +9,6 @@ import type { PieceSet } from './types';
  */
 export const BUILTIN_PIECE_SETS: readonly PieceSet[] = [
   { id: 'glyph', name: 'Símbolos', kind: 'glyph' },
+  modern,
+  classic,
 ];
