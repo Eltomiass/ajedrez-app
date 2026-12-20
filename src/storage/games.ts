@@ -1,0 +1,69 @@
+import { ChessGame } from '../game';
+import { getDb, type SavedGame } from './db';
+
+/** Guarda (crea o reemplaza) una partida. Actualiza `updatedAt`. */
+export async function saveGame(game: SavedGame): Promise<SavedGame> {
+  const toSave = { ...game, moves: [...game.moves], updatedAt: Date.now() };
+  await (await getDb()).put('games', toSave);
+  return toSave;
+}
+
+export async function getGame(id: string): Promise<SavedGame | undefined> {
+  return (await getDb()).get('games', id);
+}
+
+/** Todas las partidas, la más reciente primero. */
+export async function listGames(): Promise<SavedGame[]> {
+  const all = await (await getDb()).getAllFromIndex('games', 'by-updatedAt');
+  return all.reverse();
+}
+
+export async function deleteGame(id: string): Promise<void> {
+  await (await getDb()).delete('games', id);
+}
+
+// ---------- Conversión entre ChessGame y SavedGame ----------
+
+export interface NewGameInfo {
+  white?: string;
+  black?: string;
+  source?: SavedGame['source'];
+  sourceInfo?: Record<string, string>;
+}
+
+/** Crea el registro para guardar una partida nueva (todavía no la guarda). */
+export function createSavedGame(game: ChessGame, info: NewGameInfo = {}): SavedGame {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    white: info.white ?? 'Blancas',
+    black: info.black ?? 'Negras',
+    startFen: game.initialFen,
+    moves: game.uciMoves(),
+    result: game.result(),
+    source: info.source ?? 'local',
+    sourceInfo: info.sourceInfo,
+  };
+}
+
+/** Copia el estado actual de `game` en un registro existente (mantiene id y nombres). */
+export function updateSavedGame(saved: SavedGame, game: ChessGame): SavedGame {
+  return { ...saved, startFen: game.initialFen, moves: game.uciMoves(), result: game.result() };
+}
+
+/** Reconstruye la partida jugable a partir de lo guardado. */
+export function toChessGame(saved: SavedGame): ChessGame {
+  return ChessGame.fromUciMoves(saved.moves, saved.startFen);
+}
+
+/** Exporta una partida guardada a texto PGN. */
+export function savedGameToPgn(saved: SavedGame): string {
+  return toChessGame(saved).toPgn({
+    white: saved.white,
+    black: saved.black,
+    date: new Date(saved.createdAt),
+    event: saved.source === 'local' ? 'Partida local' : undefined,
+  });
+}
