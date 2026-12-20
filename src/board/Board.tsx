@@ -1,0 +1,93 @@
+﻿import { useRef, useState } from 'react';
+import type { Color, GameSnapshot, MoveInput, Square } from '../game';
+import { pieceLabel, renderPiece } from './pieces';
+import './board.css';
+
+export interface BoardProps {
+  board: GameSnapshot['board'];
+  orientation: Color;
+  selected: Square | null;
+  legalTargets: Square[];
+  lastMove: Pick<MoveInput, 'from' | 'to'> | null;
+  checkSquare: Square | null;
+  onSquareClick: (square: Square) => void;
+  onMove: (from: Square, to: Square) => void;
+  canDrag?: (square: Square) => boolean;
+  captureTargets?: Square[];
+}
+
+export function Board({
+  board, orientation, selected, legalTargets, lastMove, checkSquare,
+  onSquareClick, onMove, canDrag, captureTargets = [],
+}: BoardProps) {
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+  const [drag, setDrag] = useState<{ from: Square; x: number; y: number } | null>(null);
+  const cells = board.flatMap((row, r) => row.map((piece, f) => ({
+    piece, square: 'abcdefgh'[f] + (8 - r),
+  })));
+  if (orientation === 'b') cells.reverse();
+
+  return (
+    <div className="board" role="group" aria-label="Tablero de ajedrez">
+      {cells.map(({ piece, square }, index) => {
+        const target = legalTargets.includes(square);
+        const capture = target && (piece || captureTargets.includes(square));
+        const moving = drag?.from === square;
+        const classes = [
+          'square', (index + Math.floor(index / 8)) % 2 ? 'dark' : 'light',
+          (lastMove?.from === square || lastMove?.to === square) && 'last',
+          checkSquare === square && 'check', target && (capture ? 'capture' : 'target'),
+        ].filter(Boolean).join(' ');
+        const label = [square, piece && pieceLabel(piece), target && (capture ? 'captura' : 'destino legal'),
+          checkSquare === square && 'en jaque'].filter(Boolean).join(', ');
+
+        return (
+          <button key={square} data-square={square} className={classes}
+            aria-label={label} aria-pressed={selected === square}
+            onClick={event => {
+              if (!event.detail || !dragged.current) onSquareClick(square);
+            }}
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0 || start.current) return;
+              dragged.current = false;
+              if (!piece || canDrag?.(square) === false) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            }}
+            onPointerMove={event => {
+              const origin = start.current;
+              if (origin?.id !== event.pointerId || !origin) return;
+              const { clientX: x, clientY: y } = event;
+              if (!dragged.current && Math.hypot(x - origin.x, y - origin.y) < 5) return;
+              if (!dragged.current && selected !== square) onSquareClick(square);
+              dragged.current = true;
+              setDrag({ from: square, x, y });
+            }}
+            onPointerUp={event => {
+              if (start.current?.id !== event.pointerId) return;
+              start.current = null;
+              setDrag(null);
+              if (!dragged.current) return;
+              const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-square]');
+              if (hit?.dataset.square && hit.parentElement === event.currentTarget.parentElement) {
+                onMove(square, hit.dataset.square);
+              }
+            }}
+            onLostPointerCapture={event => {
+              if (start.current?.id === event.pointerId) {
+                start.current = null;
+                setDrag(null);
+              }
+            }}>
+            {index % 8 === 0 && <small className="rank">{square[1]}</small>}
+            {index >= 56 && <small className="file">{square[0]}</small>}
+            {piece && (moving
+              ? <span className="drag" style={{ left: drag.x, top: drag.y }}>{renderPiece(piece)}</span>
+              : renderPiece(piece))}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
