@@ -1,4 +1,5 @@
 import { ChessGame } from '../game';
+import { newId } from '../util/id';
 import { deleteGameData } from './analyses';
 import { getDb, type SavedGame } from './db';
 
@@ -70,7 +71,7 @@ export interface NewGameInfo {
 export function createSavedGame(game: ChessGame, info: NewGameInfo = {}): SavedGame {
   const now = Date.now();
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     createdAt: now,
     updatedAt: now,
     white: info.white ?? 'Blancas',

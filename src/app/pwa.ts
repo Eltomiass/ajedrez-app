@@ -1,11 +1,15 @@
+import { Capacitor } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 
 /**
- * Registra el service worker (lo que permite usar la app sin internet).
+ * Registra el service worker (lo que permite usar la app web sin internet).
  * Si hay una versión nueva, pregunta antes de recargar para no cortar una partida.
- * Más adelante se puede cambiar el `confirm` por un aviso más bonito dentro de la app.
+ *
+ * En la app de iPhone (Capacitor) NO se usa: ahí todos los archivos ya vienen dentro de la app
+ * y el navegador interno de iOS no admite service workers.
  */
 export function setupPwa(): void {
+  if (Capacitor.isNativePlatform()) return;
   if (!('serviceWorker' in navigator)) return;
   const updateSW = registerSW({
     onNeedRefresh() {

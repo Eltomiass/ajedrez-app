@@ -3,6 +3,7 @@ import { deletePieceSet, getSetting, listPieceSets, savePieceSet, setSetting, ty
 import { applyBoardColors, DEFAULT_APPEARANCE, resolveBoardColors } from './boardThemes';
 import { BUILTIN_PIECE_SETS } from './builtinPieceSets';
 import { PIECE_KEYS, type Appearance, type PieceKey, type PieceSet } from './types';
+import { newId } from '../util/id';
 
 interface ThemeContextValue {
   appearance: Appearance;
@@ -61,7 +62,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const addCustomPieceSet = useCallback(async (name: string, images: Record<PieceKey, string>) => {
     const missing = PIECE_KEYS.filter((k) => !images[k]);
     if (missing.length) throw new Error(`Faltan piezas: ${missing.join(', ')}`);
-    const stored: StoredPieceSet = { id: `custom-${crypto.randomUUID()}`, name: name.trim() || 'Mis piezas', createdAt: Date.now(), images };
+    const stored: StoredPieceSet = { id: `custom-${newId()}`, name: name.trim() || 'Mis piezas', createdAt: Date.now(), images };
     await savePieceSet(stored);
     const set = toPieceSet(stored);
     setCustomSets((prev) => [...prev, set]);

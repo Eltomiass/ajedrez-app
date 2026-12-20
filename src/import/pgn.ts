@@ -1,5 +1,6 @@
 import { ChessGame, type GameResult } from '../game';
 import type { SavedGame } from '../storage';
+import { newId } from '../util/id';
 
 /**
  * Separa un texto con varias partidas PGN en partidas individuales.
@@ -57,7 +58,7 @@ export function pgnToSavedGame(pgn: string, options: PgnImportOptions): SavedGam
   const elo = (v?: string) => (v && /^\d+$/.test(v) ? Number(v) : undefined);
 
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     createdAt: now,
     updatedAt: now,
     white,
