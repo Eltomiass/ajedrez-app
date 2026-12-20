@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChessGame, GameSnapshot } from '../game';
 import {
   createSavedGame,
+  deleteSetting,
   getGame,
   getSetting,
   saveGame,
@@ -80,6 +81,8 @@ export function usePersistentGame(
     /** Llamar al empezar una partida nueva: la siguiente jugada crea un registro nuevo. */
     startNew: () => {
       recordRef.current = null;
+      // Olvidar la partida anterior: si se recarga antes de mover, no debe volver.
+      void deleteSetting('currentGameId');
     },
     /** Abrir una partida guardada (desde "Mis partidas"). */
     open: (saved: SavedGame) => {
