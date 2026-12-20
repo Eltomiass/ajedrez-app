@@ -29,6 +29,20 @@ interface ChessAppDB extends DBSchema {
     key: string;
     value: unknown;
   };
+  /** Juegos de piezas subidos por el usuario (v2). */
+  pieceSets: {
+    key: string;
+    value: StoredPieceSet;
+  };
+}
+
+/** Juego de piezas propio: 12 imágenes como URL de datos (ver src/themes/types.ts). */
+export interface StoredPieceSet {
+  id: string;
+  name: string;
+  createdAt: number;
+  /** Clave "wK", "bP"… → "data:image/svg+xml;base64,…" o "data:image/png;base64,…". */
+  images: Record<string, string>;
 }
 
 const DB_NAME = 'ajedrez-app';
@@ -36,7 +50,7 @@ const DB_NAME = 'ajedrez-app';
  * Subir este número cuando cambie la estructura, y agregar el paso en `upgrade`.
  * Nunca borrar pasos viejos: el usuario puede venir de cualquier versión.
  */
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<ChessAppDB>> | null = null;
 
@@ -47,6 +61,9 @@ export function getDb(): Promise<IDBPDatabase<ChessAppDB>> {
         const games = db.createObjectStore('games', { keyPath: 'id' });
         games.createIndex('by-updatedAt', 'updatedAt');
         db.createObjectStore('settings');
+      }
+      if (oldVersion < 2) {
+        db.createObjectStore('pieceSets', { keyPath: 'id' });
       }
     },
   });
