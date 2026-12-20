@@ -1,0 +1,52 @@
+.game.import-page {
+  width: min(100%, 720px);
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 12px;
+}
+.import-page header { padding: 0; }
+.import-page [role=tablist] { display: flex; gap: 8px; }
+.import-page [role=tab] { flex: 1; }
+.import-page section, .import-page > div:not([role]) {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.import-page p { margin: 0 0 14px; }
+.import-page button, .import-page input:not([type=checkbox]), .import-page textarea {
+  min-height: 46px;
+  padding: 10px 14px;
+  font: inherit;
+  color: inherit;
+  border: none;
+  border-radius: 9px;
+  background: #394d60;
+}
+.import-page button { font-weight: 600; cursor: pointer; }
+.import-page button:enabled:hover { filter: brightness(1.15); }
+.import-page .primary, .import-page [aria-selected=true] { background: var(--accent); color: #133731; }
+.game.import-page form { grid-template-columns: minmax(0, 1fr); }
+.game.import-page form button { text-transform: none; }
+.import-page fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
+.import-page form + fieldset, .import-page section > p:not(:first-child) { margin-top: 20px; }
+.import-page legend { margin-bottom: 12px; }
+.import-page input:not([type=checkbox]), .import-page textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+  background: #1f2937;
+  resize: vertical;
+}
+.import-page .months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  max-height: 30vh;
+  overflow: auto;
+  margin-block: 12px;
+}
+.months label { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.months input { width: 20px; height: 20px; }
+.import-page input, .import-page progress { accent-color: var(--accent); }
+.import-page progress { display: block; width: 100%; margin-bottom: 12px; }
+.import-page ul { max-height: 14rem; overflow: auto; }
+.import-page [role=alert] { color: #ffc3bb; }

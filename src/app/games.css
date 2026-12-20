@@ -30,6 +30,15 @@
 
 @media (min-width: 880px) {
   .games li { grid-template-columns: minmax(0, 1fr) auto; }
-  .games-actions { grid-template-columns: repeat(4, auto); }
+  .games-actions { grid-auto-flow: column; grid-template-columns: none; }
   .games-actions button { padding-inline: 16px; }
 }
+.games-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.games-filters label { flex: 1; display: grid; gap: 6px; }
+.games select, .games-more {
+  color: inherit; background: #394d60; font: inherit; padding: 10px;
+  border: none; border-radius: 9px; min-height: 46px; cursor: pointer;
+}
+.games .win { color: var(--accent); }
+.games .loss { color: #ffc3bb; }
+.games .draw { color: #f5d79e; }

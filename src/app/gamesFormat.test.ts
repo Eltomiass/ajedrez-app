@@ -1,5 +1,21 @@
 import { expect, it } from 'vitest';
-import { fullMoveCount, pgnFileName, resultLabel } from './gamesFormat';
+import { fullMoveCount, pgnFileName, playersLabel, resultLabel, timeClassLabel, userOutcome } from './gamesFormat';
+
+it('interpreta el resultado desde ambos lados y distingue los datos ausentes', () => {
+  expect(userOutcome('1-0', 'w')).toBe('win');
+  expect(userOutcome('0-1', 'b')).toBe('win');
+  expect(userOutcome('1-0', 'b')).toBe('loss');
+  expect(userOutcome('0-1', 'w')).toBe('loss');
+  expect(userOutcome('1/2-1/2', 'b')).toBe('draw');
+  expect(userOutcome('1/2-1/2')).toBeUndefined();
+  expect(userOutcome('*', 'w')).toBeUndefined();
+});
+
+it('traduce ritmos y muestra solo las puntuaciones disponibles', () => {
+  expect(['bullet', 'blitz', 'rapid', 'daily', undefined].map(timeClassLabel))
+    .toEqual(['bullet', 'blitz', 'rápida', 'diaria', undefined]);
+  expect(playersLabel({ white: 'Ana', black: 'Luis', blackElo: 850 })).toBe('Ana vs Luis (850)');
+});
 
 it('traduce todos los resultados', () => {
   expect(resultLabel('1-0')).toBe('Ganan las blancas');
