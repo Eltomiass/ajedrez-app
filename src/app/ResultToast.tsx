@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { botLevel } from '../engine/bot';
 import type { Color, GameStatus } from '../game';
 import { MAIA_PORTRAIT, STOCKFISH_PORTRAIT, villainPortrait } from '../themes/villains';
@@ -48,10 +48,13 @@ export function ResultBoard({ children, status, rival, userColor, lang = 'es' }:
     : outcome === 'win' ? (en ? 'You won!' : '¡Ganaste!') : (en ? 'You lost' : 'Perdiste');
   const cause = status.kind === 'playing' ? '' : reasons[status.kind === 'draw' ? status.reason : status.kind][Number(en)];
   const reason = (en ? status.kind === 'tiempo' ? 'on ' : 'by ' : 'por ') + cause;
+  // El aviso solo sale cuando la partida termina con la pantalla abierta, no al reabrir una ya terminada.
+  const seenPlaying = useRef(!cause);
+  if (!cause) seenPlaying.current = true;
   return <>
     <div className="result-board">
       {children}
-      {cause && <ResultToast title={title} reason={reason} rival={rival} outcome={outcome} lang={lang} />}
+      {cause && seenPlaying.current && <ResultToast title={title} reason={reason} rival={rival} outcome={outcome} lang={lang} />}
     </div>
     <div className="result-line" role="status">
       {cause && <>{en ? 'Result' : 'Resultado'}: {title} ({status.kind === 'tiempo' || status.kind === 'abandono' ? reason : cause})</>}
