@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { describePieces, moveToSpeech, parseSpokenMove, STANDARD_START_FEN } from './index';
 
 const castle = '4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1';
@@ -34,4 +34,13 @@ it('explica jugadas ilegales y distingue la preposición de la fila', () => {
   expect(parseSpokenMove(STANDARD_START_FEN, 'knight e to', 'en')).toEqual({ kind: 'unparsed' });
   expect(parseSpokenMove(STANDARD_START_FEN, 'king e two', 'en')).toMatchObject({ kind: 'illegal', reason: expect.stringContaining('Your pawn') });
   expect(parseSpokenMove(STANDARD_START_FEN, 'castle', 'en')).toMatchObject({ kind: 'illegal', reason: expect.stringContaining('Castling') });
+});
+
+describe('enroque en dos palabras', () => {
+  it('castle king side / queen side respeta el lado', () => {
+    const onlyLong = 'r3k2r/8/8/8/8/8/8/R3KB1R w KQkq - 0 1';
+    expect(parseSpokenMove(onlyLong, 'castle king side', 'en').kind).toBe('illegal');
+    const r = parseSpokenMove('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'castle queen side', 'en');
+    expect(r.kind === 'move' && r.move.san).toBe('O-O-O');
+  });
 });

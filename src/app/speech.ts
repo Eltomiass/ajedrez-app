@@ -27,6 +27,13 @@ async function nativeMatches(signal?: AbortSignal) {
   signal?.throwIfAborted();
   const stop = () => { void SpeechRecognition.stop().catch(() => {}); };
   signal?.addEventListener('abort', stop);
+  if (Capacitor.getPlatform() === 'android') {
+    // En Android el plugin sí entrega el resultado final por sí solo.
+    try {
+      const result = await SpeechRecognition.start({ language: lang, maxResults: 3, partialResults: false, popup: false });
+      return result.matches ?? [];
+    } finally { signal?.removeEventListener('abort', stop); }
+  }
   // En iPhone el plugin solo entrega el resultado final cuando se apaga el micrófono, así que escuchamos
   // resultados parciales y apagamos nosotros: 1,3 s de silencio tras la última palabra (máximo 10 s).
   let latest: string[] = [];

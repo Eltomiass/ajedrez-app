@@ -80,6 +80,8 @@ function englishTokens(text: string): Token[] {
     const square = englishSquare(w);
     const pair = englishSquare(w + ' ' + words[i + 1]);
     if (w === 'a' && englishWords[words[i + 1]]) continue;
+    // "castle king side" / "queen side": el lado del enroque, no una pieza.
+    if ((w === 'king' || w === 'queen') && words[i + 1] === 'side') { tokens.push({ t: 'castle', side: w === 'king' ? 'k' : 'q' }); i++; continue; }
     if (square) tokens.push({ t: 'square', v: square });
     else if (pair) { tokens.push({ t: 'square', v: pair }); i++; }
     else if (w === 'castle') tokens.push({ t: 'castle' });

@@ -7,7 +7,7 @@ import { listen, listenAll, speak, stopSpeaking } from './speech';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const listeners: Record<string, (data: any) => void> = vi.hoisted(() => ({}));
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => true) } }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => true), getPlatform: () => 'ios' } }));
 vi.mock('@capacitor-community/speech-recognition', () => ({
   SpeechRecognition: {
     available: async () => ({ available: true }),
