@@ -49,6 +49,15 @@ jobs:
           cp resources/icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
           for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp resources/splash-2732.png "$f"; done
 
+      - name: Permisos de micrófono y dictado (modo A ciegas)
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Para dictar tus jugadas en el modo A ciegas.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'Para entender las jugadas que dictas en el modo A ciegas.'" "$PLIST"
+
+      - name: Versión de Xcode (Apple Intelligence necesita el SDK de iOS 26 o más nuevo)
+        run: xcodebuild -version
+
       - name: Copiar la app web al proyecto
         run: npx cap sync ios
 

@@ -200,7 +200,8 @@ const SPOKEN_RANK = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete
 export function squareToSpeech(sq: string): string { return `${SPOKEN_FILE[sq[0]]} ${SPOKEN_RANK[Number(sq[1])]}`; }
 
 /** Frase para leer en voz alta una jugada de la posición `fen` (p. ej. "caballo a efe tres, jaque"). */
-export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square; promotion?: PieceType }): string {
+export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square; promotion?: PieceType } | null): string {
+  if (!uciOrMove) return "";
   const chess = load(fen);
   let m: Move;
   try { m = chess.move({ from: uciOrMove.from, to: uciOrMove.to, promotion: uciOrMove.promotion }); } catch { return ''; }
