@@ -95,3 +95,8 @@ Vitest usa hilos por defecto porque el sandbox de Windows impide iniciar proceso
 - Regla de oro: chess.js y Stockfish deciden qué es verdad; la IA solo redacta. `isGrounded` descarta respuestas que mencionan casillas que no están en los hechos o usan notación inglesa, y entonces se usa la frase preparada.
 - Cada pregunta a la IA abre un chat nuevo (memoria de ≈4.000 tokens) y se hace una a la vez.
 - Los permisos de micrófono y dictado se agregan al Info.plist en GitHub Actions (el proyecto iOS se genera allí).
+
+## D-023 · Resultados e idioma de A ciegas (Codex, 2026-12-20)
+- `ResultBoard` usa el estado de la partida o el ganador explícito por tiempo o abandono. El color del usuario determina el resultado y la posición de los relojes contra la máquina aunque cambie la orientación.
+- La frase se elige al montar el aviso. El resumen final del profesor se reserva para la voz para evitar duplicar el resultado en el chat.
+- El idioma se guarda aparte del progreso de la escuela. La sesión usa español por defecto y comparte el filtrado de jugadas legales y la validación del profesor en ambos idiomas.

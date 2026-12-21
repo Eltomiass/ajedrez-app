@@ -4,6 +4,12 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-20 — Codex — F8-03
+- Puse el rival y su reloj arriba incluso al girar. Compartí el aviso de seis segundos y la línea de resultado entre partida normal y A ciegas. Hay dos frases por rival, desenlace e idioma.
+- Integré inglés en A ciegas y en los cuatro niveles de la escuela. La preferencia `blindfold-lang` selecciona también la voz. El profesor recibe hechos en el idioma elegido y conserva el filtro de respuestas.
+- Pasaron TypeScript, la compilación y las 223 pruebas de Vitest. La prueba de tiempo ahora comprueba la línea y el encabezado vacío. La prueba anterior espera el autoguardado para evitar interferencias.
+- Falta verificar en un iPhone real el dictado, la lectura y Apple Intelligence. Claude queda a cargo de revisar y hacer el commit.
+
 ## 2026-12-20 — Codex — F8-02
 - Integré la navegación táctil, la sesión a ciegas, el dictado y la lectura en español de México, el tablero temporal y los cuatro niveles de la escuela. El chat usa la primera transcripción. La escuela guarda la mejor ronda de cada nivel en `blindfold-school`.
 - Pasaron TypeScript, build, npm test y Vitest con hilos (166 pruebas aprobadas, una omitida). Las pruebas cubren navegación, desbloqueo, voz simulada y partida con motores simulados.

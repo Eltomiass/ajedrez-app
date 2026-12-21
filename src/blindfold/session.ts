@@ -1,9 +1,10 @@
 import {
-  ChessGame, PIECE_NAME, STANDARD_START_FEN, attackersOf, describePieces, hangingPieces, moveToSpeech,
+  englishPieces, type Lang, ChessGame, PIECE_NAME, STANDARD_START_FEN, attackersOf, describePieces, hangingPieces, moveToSpeech,
   parseSpokenMove, parseUci, pieceWithArticle, type Color, type PieceType, type SpokenMove,
 } from '../game';
 import { classifyLoss } from '../teacher/classify';
-import { HELP_TEXT, parseCommand } from './commands';
+import { messages } from './i18n';
+import { parseCommand } from './commands';
 import { safeSay, type Coach, type CoachRequest } from './coach';
 
 /**
@@ -25,6 +26,7 @@ export interface BlindfoldDeps {
 }
 
 export interface BlindfoldOptions {
+  lang?: Lang;
   userColor: Color;
   /** 'teacher': comenta cada jugada. 'exam': solo avisa de jugadas imposibles. */
   feedback: 'teacher' | 'exam';
@@ -40,6 +42,7 @@ export interface ChatMessage {
   tone?: Tone;
   /** La interfaz debe mostrar el tablero unos segundos. */
   action?: 'peek';
+  voiceOnly?: boolean;
 }
 
 export interface BlindfoldStats {
@@ -69,17 +72,21 @@ export class BlindfoldSession {
     this.game = new ChessGame(options.startFen ?? STANDARD_START_FEN);
   }
 
+  private get lang() { return this.options.lang ?? 'es'; }
+  private get en() { return this.lang === 'en'; }
+  private get t() { return messages[this.lang]; }
   get fen(): string { return this.game.fen; }
   get isOver(): boolean { return this.ended !== null || this.game.isOver(); }
   get yourTurn(): boolean { return !this.isOver && this.game.turn === this.options.userColor; }
 
   /** Saludo y, si la persona lleva negras, la primera jugada del rival. */
   async start(): Promise<ChatMessage[]> {
-    const color = this.options.userColor === 'w' ? 'blancas' : 'negras';
+    const white = this.options.userColor === 'w';
+    const color = this.en ? white ? 'White' : 'Black' : white ? 'blancas' : 'negras';
     const out = [await this.coach({
       topic: 'greeting',
-      facts: [`El alumno juega con ${color}.`, 'Dicta jugadas como "caballo efe tres" o "e cuatro".'],
-      fallback: `¡Vamos! Juegas con ${color}. Dime tu jugada, por ejemplo "e cuatro" o "caballo efe tres". Si te pierdes, pregúntame "¿dónde están mis piezas?".`,
+      facts: this.en ? [`The student plays as ${color}.`, 'Dictate moves like “knight to f three” or “e four”.'] : [`El alumno juega con ${color}.`, 'Dicta jugadas como "caballo efe tres" o "e cuatro".'],
+      fallback: this.en ? `You play as ${color}. Say “e four” or “knight to f three”, or ask “where are my pieces?”` : `¡Vamos! Juegas con ${color}. Dime tu jugada, por ejemplo "e cuatro" o "caballo efe tres". Si te pierdes, pregúntame "¿dónde están mis piezas?".`,
     }, 'info')];
     if (!this.yourTurn) out.push(...await this.rivalTurn());
     return out;
@@ -94,26 +101,26 @@ export class BlindfoldSession {
   /** Procesa lo que dijo o escribió la persona. */
   async say(text: string): Promise<ChatMessage[]> {
     const out: ChatMessage[] = [this.msg('you', text)];
-    if (this.isOver) return [...out, this.msg('coach', 'La partida ya terminó. Empieza una nueva cuando quieras.', 'info')];
+    if (this.isOver) return [...out, this.msg('coach', this.t.over, 'info')];
 
-    const cmd = parseCommand(text, this.pending !== null);
+    const cmd = parseCommand(text, this.pending !== null, this.lang);
     if (cmd) return [...out, ...await this.command(cmd)];
-    if (!this.yourTurn) return [...out, this.msg('coach', 'Espera, tu rival está pensando…', 'info')];
+    if (!this.yourTurn) return [...out, this.msg('coach', this.t.wait, 'info')];
 
-    const parsed = parseSpokenMove(this.fen, text);
+    const parsed = parseSpokenMove(this.fen, text, this.lang);
     if (parsed.kind === 'move') return [...out, ...await this.playUser(parsed.move)];
     if (parsed.kind === 'ambiguous') {
       this.pending = parsed.options;
       const list = parsed.options.map((m, i) => `${i + 1}) ${this.speakFrom(m)}`).join(', ');
-      return [...out, this.msg('coach', `¿Cuál de estas? ${list}. Di "uno", "dos"… o repite la jugada completa.`, 'info')];
+      return [...out, this.msg('coach', this.en ? `Which one? ${list}. Say “one”, “two” or repeat the full move.` : `¿Cuál de estas? ${list}. Di "uno", "dos"… o repite la jugada completa.`, 'info')];
     }
     if (parsed.kind === 'illegal') {
       this.stats.visualizationMistakes++;
       this.stats.streak = 0;
       return [...out, await this.coach({
         topic: 'illegal',
-        facts: [parsed.reason, `Lo que dijo el alumno: "${text}".`],
-        fallback: parsed.reason + ' Intenta otra jugada.',
+        facts: [parsed.reason],
+        fallback: parsed.reason + this.t.retry,
       }, 'warn')];
     }
     // No era jugada ni orden: puede ser una pregunta libre.
@@ -121,7 +128,7 @@ export class BlindfoldSession {
       topic: 'question',
       question: text,
       facts: this.positionFacts(),
-      fallback: `No te entendí. ${HELP_TEXT}`,
+      fallback: this.t.unknown + this.t.help,
     }, 'info')];
   }
 
@@ -133,7 +140,7 @@ export class BlindfoldSession {
     const me = this.options.userColor;
     const beforeEval = this.options.feedback === 'teacher' ? await this.evaluate(before).catch(() => null) : null;
     const played = this.game.play({ from: move.from, to: move.to, promotion: move.promotion as never });
-    if (!played) return [this.msg('coach', 'Esa jugada no se pudo hacer. Intenta de nuevo.', 'warn')];
+    if (!played) return [this.msg('coach', this.t.failed, 'warn')];
     this.stats.moves++;
     this.stats.streak++;
     this.stats.bestStreak = Math.max(this.stats.bestStreak, this.stats.streak);
@@ -152,26 +159,26 @@ export class BlindfoldSession {
     const loss = Math.max(0, pov(beforeEval) - pov(afterEval));
     const kind = classifyLoss(loss);
     const best = beforeEval.bestUci;
-    const bestSpeech = best && best !== uci ? moveToSpeech(before, parseUci(best)) : '';
-    const facts = [`El alumno jugó ${moveToSpeech(before, parseUci(uci))}.`];
+    const bestSpeech = best && best !== uci ? moveToSpeech(before, parseUci(best), this.lang) : '';
+    const facts = [`${this.en ? "The student played" : "El alumno jugó"} ${moveToSpeech(before, parseUci(uci), this.lang)}.`];
     let fallback: string;
     let tone: Tone = 'good';
     if (kind === 'buena') {
-      fallback = best === uci ? '¡Exacto! Era la mejor jugada.' : 'Bien jugado.';
-      facts.push(best === uci ? 'Fue la mejor jugada posible.' : 'Fue una buena jugada.');
+      fallback = best === uci ? this.t.perfect : this.t.good;
+      facts.push(best === uci ? this.t.best : this.t.fine);
     } else if (kind === 'imprecision') {
       tone = 'info';
-      fallback = `Jugable, aunque había algo mejor${bestSpeech ? `: ${bestSpeech}` : ''}.`;
-      facts.push('Fue una imprecisión pequeña.', ...(bestSpeech ? [`Mejor era: ${bestSpeech}.`] : []));
+      fallback = this.en ? `Playable, but there was a better move${bestSpeech ? ": " + bestSpeech : ""}.` : `Jugable, aunque había algo mejor${bestSpeech ? `: ${bestSpeech}` : ''}.`;
+      facts.push(this.t.inaccuracy, ...(bestSpeech ? [this.en ? `Better move: ${bestSpeech}.` : `Mejor era: ${bestSpeech}.`] : []));
     } else {
       this.stats.chessMistakes++;
       tone = 'bad';
       const hanging = hangingPieces(this.fen, me)[0];
-      const why = hanging ? `Dejaste ${pieceWithArticle(hanging.type, 'tu')} de ${hanging.square} sin buena defensa.` : '';
-      fallback = `${kind === 'grave' ? '¡Cuidado, error grave!' : 'Eso fue un error.'} ${why}` +
-        `${bestSpeech ? ` Mejor era ${bestSpeech}.` : ''} Si quieres, di "deshacer" y lo intentas otra vez.`;
-      facts.push(kind === 'grave' ? 'Fue un error grave.' : 'Fue un error.', ...(why ? [why] : []),
-        ...(bestSpeech ? [`Mejor era: ${bestSpeech}.`] : []), 'El alumno puede decir "deshacer".');
+      const why = hanging ? this.en ? `You left your ${englishPieces[hanging.type]} on ${hanging.square} poorly defended.` : `Dejaste ${pieceWithArticle(hanging.type, 'tu')} de ${hanging.square} sin buena defensa.` : '';
+      fallback = `${kind === 'grave' ? this.t.blunder : this.t.mistake} ${why}` +
+        (this.en ? `${bestSpeech ? ` Better was ${bestSpeech}.` : ""} Say “undo” to try again.` : `${bestSpeech ? ` Mejor era ${bestSpeech}.` : ''} Si quieres, di "deshacer" y lo intentas otra vez.`);
+      facts.push(kind === 'grave' ? this.t.grave : this.t.error, ...(why ? [why] : []),
+        ...(bestSpeech ? [this.en ? `Better move: ${bestSpeech}.` : `Mejor era: ${bestSpeech}.`] : []), this.t.canUndo);
     }
     return this.coach({ topic: 'feedback', facts, fallback: fallback.replace(/\s+/g, ' ').trim() }, tone);
   }
@@ -183,8 +190,8 @@ export class BlindfoldSession {
     try { uci = await this.deps.rivalMove(fen, priorFens); } catch { /* sin motor */ }
     const input = uci ? parseUci(uci) : null;
     const played = input ? this.game.play(input) : null;
-    if (!played) return [this.msg('coach', 'Tu rival no pudo pensar su jugada. Intenta de nuevo con una partida nueva.', 'warn')];
-    this.lastRival = capital(moveToSpeech(fen, parseUci(played.uci)));
+    if (!played) return [this.msg('coach', this.t.engine, 'warn')];
+    this.lastRival = capital(moveToSpeech(fen, parseUci(played.uci), this.lang));
     const out = [this.msg('rival', `${this.lastRival}.`)];
     if (this.game.isOver()) out.push(await this.gameOver());
     return out;
@@ -194,12 +201,13 @@ export class BlindfoldSession {
     const status = this.game.status();
     let text: string;
     if (this.ended) text = this.ended;
-    else if (status.kind === 'checkmate') text = status.winner === this.options.userColor ? '¡Jaque mate! Ganaste a ciegas. 🎉' : 'Jaque mate. Esta vez ganó tu rival.';
-    else text = 'La partida terminó en tablas.';
+    else if (status.kind === 'checkmate') text = status.winner === this.options.userColor ? this.t.win : this.t.loss;
+    else text = this.t.draw;
     this.ended = text;
     const s = this.stats;
-    const facts = [text, `Jugadas: ${s.moves}. Veces que espió: ${s.peeks}. Mejor racha sin errores de visualización: ${s.bestStreak}.`];
-    return this.coach({ topic: 'game-over', facts, fallback: `${text} Hiciste ${s.moves} jugadas, espiaste ${s.peeks} veces y tu mejor racha fue de ${s.bestStreak}.` }, 'info');
+    const facts = [text, this.en ? `Moves: ${s.moves}. Peeks: ${s.peeks}. Best streak: ${s.bestStreak}.` : `Jugadas: ${s.moves}. Veces que espió: ${s.peeks}. Mejor racha sin errores de visualización: ${s.bestStreak}.`];
+    const message = await this.coach({ topic: 'game-over', facts, fallback: this.en ? facts.join(' ') : `${text} Hiciste ${s.moves} jugadas, espiaste ${s.peeks} veces y tu mejor racha fue de ${s.bestStreak}.` }, 'info');
+    return { ...message, voiceOnly: true };
   }
 
   // ---------------------------------------------------------------- órdenes
@@ -210,48 +218,47 @@ export class BlindfoldSession {
     switch (cmd.kind) {
       case 'choose': {
         const move = this.pending?.[cmd.index];
-        if (!move) return [this.msg('coach', 'Ese número no estaba en la lista. Repite la jugada completa.', 'warn')];
+        if (!move) return [this.msg('coach', this.t.choice, 'warn')];
         return this.playUser(move);
       }
-      case 'my-pieces': return [this.msg('coach', `Tus piezas: ${describePieces(this.fen, me)}.`, 'info')];
-      case 'rival-pieces': return [this.msg('coach', `Piezas de tu rival: ${describePieces(this.fen, rival)}.`, 'info')];
-      case 'repeat': return [this.msg('coach', this.lastRival ? `Tu rival jugó: ${this.lastRival}.` : 'Tu rival todavía no ha jugado.', 'info')];
+      case 'my-pieces': return [this.msg('coach', this.en ? `Your pieces: ${describePieces(this.fen, me, this.lang)}.` : `Tus piezas: ${describePieces(this.fen, me)}.`, 'info')];
+      case 'rival-pieces': return [this.msg('coach', this.en ? `Opponent’s pieces: ${describePieces(this.fen, rival, this.lang)}.` : `Piezas de tu rival: ${describePieces(this.fen, rival)}.`, 'info')];
+      case 'repeat': return [this.msg('coach', this.lastRival ? this.en ? `Your opponent played ${this.lastRival}.` : `Tu rival jugó: ${this.lastRival}.` : this.t.noMove, 'info')];
       case 'attackers': {
-        const list = (c: Color) => attackersOf(this.fen, cmd.square, c).map((p) => `${PIECE_NAME[p.type]} de ${p.square}`);
+        const list = (c: Color) => attackersOf(this.fen, cmd.square, c).map((p) => this.en ? `${englishPieces[p.type]} on ${p.square}` : `${PIECE_NAME[p.type]} de ${p.square}`);
         const mine = list(me), theirs = list(rival);
-        const text = `Sobre ${cmd.square}: ${mine.length ? `tú tienes ${mine.join(', ')}` : 'tú no tienes ninguna pieza'}; ` +
+        const text = this.en ? `Attacking ${cmd.square}. You: ${mine.join(", ") || "none"}. Opponent: ${theirs.join(", ") || "none"}.` : `Sobre ${cmd.square}: ${mine.length ? `tú tienes ${mine.join(', ')}` : 'tú no tienes ninguna pieza'}; ` +
           `${theirs.length ? `tu rival tiene ${theirs.join(', ')}` : 'tu rival no tiene ninguna'}.`;
         return [this.msg('coach', text, 'info')];
       }
       case 'hint': {
-        if (!this.yourTurn) return [this.msg('coach', 'Ahora no es tu turno.', 'info')];
+        if (!this.yourTurn) return [this.msg('coach', this.t.turn, 'info')];
         const best = (await this.evaluate(this.fen).catch(() => null))?.bestUci;
-        if (!best) return [this.msg('coach', 'No pude calcular una pista ahora.', 'warn')];
+        if (!best) return [this.msg('coach', this.t.noHint, 'warn')];
         const from = best.slice(0, 2);
         const piece = this.game.pieceAt(from)?.type as PieceType | undefined;
-        const fallback = piece ? `Pista: piensa en ${pieceWithArticle(piece, 'tu')} de ${from}.` : 'Pista: busca jugadas que ataquen.';
+        const fallback = this.en ? (piece ? `Hint: think about your ${englishPieces[piece]} on ${from}.` : 'Hint: look for attacking moves.') : piece ? `Pista: piensa en ${pieceWithArticle(piece, 'tu')} de ${from}.` : 'Pista: busca jugadas que ataquen.';
         return [await this.coach({ topic: 'hint', facts: [fallback], fallback }, 'info')];
       }
       case 'undo': {
-        if (this.ended) return [this.msg('coach', 'La partida ya terminó.', 'info')];
         // Deshace la del rival y la tuya, para que vuelva a ser tu turno.
         const mine = this.game.snapshot().history.filter((m) => m.color === me).length;
-        if (!mine) return [this.msg('coach', 'No hay jugadas tuyas para deshacer.', 'info')];
+        if (!mine) return [this.msg('coach', this.t.noUndo, 'info')];
         if (this.game.turn === me) this.game.undo(); // primero la respuesta del rival
         this.game.undo();
         this.pending = null;
         this.lastRival = this.lastRivalFromHistory();
-        return [this.msg('coach', 'Listo, deshice tu última jugada. Vuelve a intentarlo.', 'info')];
+        return [this.msg('coach', this.t.undo, 'info')];
       }
       case 'resign': {
-        this.ended = 'Te rendiste. ¡La próxima será!';
+        this.ended = this.t.resign;
         return [await this.gameOver()];
       }
       case 'peek': {
         this.notePeek();
-        return [{ ...this.msg('coach', 'Te muestro el tablero unos segundos. 👀', 'info'), action: 'peek' }];
+        return [{ ...this.msg('coach', this.t.peek, 'info'), action: 'peek' }];
       }
-      case 'help': return [this.msg('coach', HELP_TEXT, 'info')];
+      case 'help': return [this.msg('coach', this.t.help, 'info')];
     }
   }
 
@@ -271,7 +278,7 @@ export class BlindfoldSession {
     for (let i = history.length - 1; i >= 0; i--) {
       if (history[i].color === this.options.userColor) continue;
       const before = i === 0 ? this.game.initialFen : history[i - 1].fenAfter;
-      return capital(moveToSpeech(before, parseUci(history[i].uci)));
+      return capital(moveToSpeech(before, parseUci(history[i].uci), this.lang));
     }
     return '';
   }
@@ -284,6 +291,12 @@ export class BlindfoldSession {
   private positionFacts(): string[] {
     const me = this.options.userColor;
     const rival: Color = me === 'w' ? 'b' : 'w';
+    if (this.en) return [
+      `The student plays as ${me === 'w' ? 'White' : 'Black'}. It is the ${this.yourTurn ? 'student’s' : 'opponent’s'} turn.`,
+      `Student pieces: ${describePieces(this.fen, me, this.lang)}.`,
+      `Opponent pieces: ${describePieces(this.fen, rival, this.lang)}.`,
+      ...(this.lastRival ? [`Last opponent move: ${this.lastRival}.`] : []),
+    ];
     return [
       `El alumno juega con ${me === 'w' ? 'blancas' : 'negras'}. ${this.yourTurn ? 'Le toca al alumno.' : 'Le toca al rival.'}`,
       `Piezas del alumno: ${describePieces(this.fen, me)}.`,
@@ -294,11 +307,12 @@ export class BlindfoldSession {
 
   private speakFrom(m: SpokenMove): string {
     const piece = this.game.pieceAt(m.from)?.type as PieceType | undefined;
+    if (this.en) return `${piece ? englishPieces[piece] : "piece"} from ${m.from} to ${m.to}`;
     return `${piece ? PIECE_NAME[piece] : 'pieza'} de ${m.from} a ${m.to}`;
   }
 
   private async coach(req: CoachRequest, tone: Tone): Promise<ChatMessage> {
-    return this.msg('coach', await safeSay(this.deps.coach, req), tone);
+    return this.msg('coach', await safeSay(this.deps.coach, { ...req, lang: this.lang }), tone);
   }
 
   private msg(from: ChatMessage['from'], text: string, tone?: Tone): ChatMessage {

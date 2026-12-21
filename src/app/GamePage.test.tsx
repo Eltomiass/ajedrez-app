@@ -87,6 +87,10 @@ it('bloquea el turno rival, cancela al deshacer e ignora respuestas tardías', a
   try {
     root.render(<ThemeProvider><GamePage links={null} onShowGames={vi.fn()} onShowAppearance={vi.fn()} onReview={vi.fn()} /></ThemeProvider>);
     await vi.waitFor(() => expect(host.querySelector('.board')).toBeTruthy());
+    const flip = Array.from(host.querySelectorAll('button')).find(b => b.textContent === 'Girar tablero')!;
+    flushSync(() => flip.click());
+    expect(host.querySelector('.player-row')?.textContent).toMatch(/Buggy.*negras/);
+    expect(host.querySelectorAll('.player-row')[1].textContent).toContain('blancas');
     click('e2');
     click('e4');
     expect(host.textContent).toContain('La máquina está pensando');
@@ -106,6 +110,8 @@ it('bloquea el turno rival, cancela al deshacer e ignora respuestas tardías', a
     await vi.waitFor(async () => expect((await listGames())[0].moves).toEqual(['e2e4', 'e7e5']), { timeout: 2000 });
     back();
     expect(host.querySelector('.moves li')).toBeNull();
+    // Espera el autoguardado antes de que la siguiente prueba borre la partida activa.
+    await vi.waitFor(async () => expect((await listGames())[0].moves).toEqual([]));
   } finally {
     root.unmount();
     host.remove();
@@ -126,7 +132,8 @@ it('termina por tiempo, guarda el resultado y bloquea el tablero', async () => {
     click('e2');
     click('e4');
     vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 61000);
-    await vi.waitFor(() => expect(host.textContent).toContain('Se acabó el tiempo — ganan las blancas'));
+    await vi.waitFor(() => expect(host.querySelector('.result-line')?.textContent).toBe('Resultado: Ganan las blancas (por tiempo)'));
+    expect(host.querySelector('header [role=status]')?.textContent).toBe('');
     expect((await listGames()).some(g => g.termination === 'tiempo' && g.result === '1-0')).toBe(true);
     click('e7');
     expect(host.querySelector('.target')).toBeNull();

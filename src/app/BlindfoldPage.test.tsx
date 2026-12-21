@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../themes';
 import { BlindfoldPage } from './BlindfoldPage';
-import { speak } from './speech';
+import { setVoiceLang, speak } from './speech';
 
 vi.mock('./blindfoldDeps', () => ({
   createBlindfoldDeps: async () => ({
@@ -16,6 +16,7 @@ vi.mock('./blindfoldDeps', () => ({
   }),
 }));
 vi.mock('./speech', () => ({
+  setVoiceLang: vi.fn(),
   speak: vi.fn(async () => {}),
   stopSpeaking: async () => {},
   listen: async () => 'e cuatro',
@@ -47,6 +48,30 @@ it('dicta una jugada, lee las respuestas en orden y oculta el tablero tras cuatr
   } finally {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    root.unmount();
+  }
+});
+
+it('guarda el idioma y muestra la derrota ante Maia al rendirse en inglés', async () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const click = (text: string) => [...host.querySelectorAll('button')].find(b => b.textContent === text)!.click();
+  try {
+    flushSync(() => root.render(<ThemeProvider><BlindfoldPage onBack={vi.fn()} /></ThemeProvider>));
+    expect(setVoiceLang).toHaveBeenLastCalledWith('es-MX');
+    const select = host.querySelector('select')!;
+    select.value = 'en';
+    flushSync(() => select.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(localStorage.getItem('blindfold-lang')).toBe('en');
+    expect(setVoiceLang).toHaveBeenLastCalledWith('en-US');
+    click('Start');
+    await vi.waitFor(() => expect(host.querySelector('input[placeholder="Move or command"]')).toBeTruthy());
+    click('Resign');
+    await vi.waitFor(() => expect(host.querySelector('.result-toast')?.textContent).toContain('Maia'));
+    expect(host.querySelector('.result-line')?.textContent).toBe('Result: You lost (by resignation)');
+    expect(host.querySelector('[role=log]')?.textContent).not.toContain('You resigned');
+  } finally {
+    localStorage.removeItem('blindfold-lang');
     root.unmount();
   }
 });

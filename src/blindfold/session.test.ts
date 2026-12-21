@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BlindfoldSession, isGrounded, parseCommand, safeSay, type BlindfoldDeps, type Coach } from './index';
+import { buildPrompt, BlindfoldSession, isGrounded, parseCommand, safeSay, type BlindfoldDeps, type Coach } from './index';
 
 /** Motor falso: todo vale 50 % salvo lo que se indique; el rival juega siempre lo primero de la lista. */
 function fakeDeps(rivalMoves: string[], evals: Record<string, number> = {}, coach?: Coach): BlindfoldDeps {
@@ -113,4 +113,45 @@ describe('respuestas de la IA en bucle', () => {
     const long: Coach = { name: 'm', available: async () => true, say: async () => 'Uno. Dos. Tres.' };
     expect(await safeSay(long, req)).toBe('Uno. Dos.');
   });
+});
+
+it.each([
+  ['where are my pieces', 'my-pieces'], ['opponent pieces', 'rival-pieces'], ['repeat', 'repeat'],
+  ['hint', 'hint'], ['undo', 'undo'], ['resign', 'resign'], ['peek', 'peek'], ['show board', 'peek'], ['help', 'help'],
+])('reconoce la orden %s', (text, kind) => {
+  expect(parseCommand(text, false, 'en')).toEqual({ kind });
+});
+
+it('distingue opciones de casillas en inglés', () => {
+  for (const text of ['what attacks e5', 'what attacks e five?']) {
+    expect(parseCommand(text, false, 'en')).toEqual({ kind: 'attackers', square: 'e5' });
+  }
+  for (const [i, word] of ['one','two','first','second'].entries()) {
+    expect(parseCommand(word, true, 'en')).toEqual({ kind: 'choose', index: i % 2 });
+  }
+  expect(parseCommand('rook e two', true, 'en')).toBeNull();
+});
+
+it('juega y corrige en inglés con motor simulado', async () => {
+  const s = new BlindfoldSession({ userColor: 'w', feedback: 'teacher', lang: 'en' }, fakeDeps(['e7e5']));
+  expect((await s.start())[0].text).toContain('White');
+  expect((await s.say('hint')).at(-1)?.text).toContain('knight');
+  expect((await s.say('king e two')).at(-1)?.text).toContain('Try another move');
+  const out = await s.say('night to f three');
+  expect(out[1].text).toContain('best move');
+  expect(out[2].text).toBe('Pawn to e five.');
+  expect((await s.say('undo')).at(-1)?.text).toContain('undid');
+  expect((await s.say('resign')).at(-1)?.text).toContain('resigned');
+  expect(s.isOver).toBe(true);
+});
+
+it('mantiene el filtro del profesor en inglés', async () => {
+  const req = { topic: 'feedback', lang: 'en', facts: ['A knight on f3.'], fallback: 'Good move.' } as const;
+  const request = { ...req, facts: [...req.facts] };
+  expect(buildPrompt(request)).toContain('ONLY the verified facts');
+  expect(isGrounded('Your knight is on f3.', request)).toBe(true);
+  for (const move of ['Nf3', 'Bxe5', 'exd5', 'e8=Q', 'O-O']) {
+    expect(isGrounded('Play ' + move + '.', request)).toBe(false);
+  }
+  expect(await safeSay({ name: 'x', available: async () => true, say: async () => 'Try h5.' }, request)).toBe(req.fallback);
 });

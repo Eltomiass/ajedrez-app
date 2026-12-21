@@ -13,22 +13,14 @@ import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
 import { Logo } from './Logo';
+import { ResultBoard, type Ending } from './ResultToast';
 import './game.css';
 
 const sides = { w: 'blancas', b: 'negras' };
 
 /** Reloj guardado al salir del tablero (vive mientras la app esté abierta; al recargar se pierde). */
 let parkedClock: { gameId: string; plies: number; clock: ClockState; before: ClockState[] } | null = null;
-const reasons = {
-  stalemate: 'ahogado',
-  threefold: 'triple repetición',
-  'fifty-moves': 'la regla de los 50 movimientos',
-  'insufficient-material': 'material insuficiente',
-};
-
-function statusText({ status, turn, inCheck }: GameSnapshot) {
-  if (status.kind === 'checkmate') return 'Jaque mate — ganan las ' + sides[status.winner];
-  if (status.kind === 'draw') return 'Tablas por ' + reasons[status.reason];
+function statusText({ turn, inCheck }: GameSnapshot) {
   return 'Turno de las ' + sides[turn] + (inCheck ? ' · Jaque' : '');
 }
 
@@ -82,7 +74,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const [setup, setSetup] = useState(false);
   const [warning, setWarning] = useState('');
   const [failed, setFailed] = useState(false);
-  const [ending, setEnding] = useState('');
+  const [ending, setEnding] = useState<Ending>();
   const [revision, setRevision] = useState(0);
   const [clock, setClock] = useState<ClockState>();
   const beforeMoves = useRef<ClockState[]>([]);
@@ -126,19 +118,17 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
         void setSetting('currentGameMode', value).catch(() => setWarning('No se pudo guardar el modo de partida.'));
       }
       if (!saved && current) persist.startNew(gameInfo(value));
-      if (saved?.termination) setEnding(endText(saved.termination, saved.result === '1-0' ? 'w' : 'b'));
+      if (saved?.termination === 'tiempo' || saved?.termination === 'abandono') {
+        setEnding({ kind: saved.termination, winner: saved.result === '1-0' ? 'w' : 'b' });
+      }
     }
     void restore();
     return () => { active = false; };
   }, [persist.ready]);
 
-  function endText(reason: string, winner: Color) {
-    return (reason === 'tiempo' ? 'Se acabó el tiempo' : 'Abandono') + ' — ganan las ' + sides[winner];
-  }
-
   function finish(loser: Color, reason: 'tiempo' | 'abandono') {
     const winner = loser === 'w' ? 'b' : 'w';
-    setEnding(endText(reason, winner));
+    setEnding({ kind: reason, winner });
     if (!persist.current() && mode) persist.open(createSavedGame(game, gameInfo(mode)));
     void persist.finish(winner === 'w' ? '1-0' : '0-1', reason);
   }
@@ -228,7 +218,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     configure(value);
     setPreferences(input);
     setSetup(false);
-    setEnding('');
+    setEnding(undefined);
     setWarning('');
     Promise.all([setSetting('newGameOptions', input), setSetting('currentGameMode', value)])
       .catch(() => setWarning('No se pudieron guardar las preferencias.'));
@@ -266,12 +256,13 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   }
 
   const id = persist.current()?.id;
+  const bottom = bot ? mode.userColor : orientation;
   return <main className={clock ? 'game timed' : 'game'}>
     <header className="play-header">
       <Logo />
       <h1 className="visually-hidden">Ajedrez</h1>
-      <div role="status" className={'turn ' + turn}>
-        {ending || (thinking && !failed ? 'La máquina está pensando…' : statusText(snapshot))}
+      <div role="status" className={finished ? '' : 'turn ' + turn}>
+        {!finished && (thinking && !failed ? 'La máquina está pensando…' : statusText(snapshot))}
       </div>
       <nav className="play-actions">
         <button onClick={onShowGames}>Mis partidas</button>
@@ -281,18 +272,22 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     </header>
     {(warning || persist.error) && <p role="alert">{persist.error || warning}</p>}
     <div>
-      {clock && <Clock clock={clock} color={orientation === 'w' ? 'b' : 'w'} />}
-      <PlayableBoard key={revision} game={game} snapshot={snapshot} orientation={orientation}
-        locked={thinking || finished} play={move} />
-      {clock && <Clock clock={clock} color={orientation} />}
+      <div className="player-row">
+        {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && (
+          <strong className="opponent">
+            <img src={villainPortrait(mode.level)} alt="" width="36" height="36" />
+            {stockfishLabel(mode.level)}
+          </strong>
+        )}
+        {clock && <Clock clock={clock} color={bottom === 'w' ? 'b' : 'w'} />}
+      </div>
+      <ResultBoard status={ending ?? status} userColor={mode.userColor} rival={bot ? maia ? 'maia' : mode.level : undefined}>
+        <PlayableBoard key={revision} game={game} snapshot={snapshot} orientation={orientation}
+          locked={thinking || finished} play={move} />
+      </ResultBoard>
+      {clock && <div className="player-row">{bot && <strong>Tú</strong>}<Clock clock={clock} color={bottom} /></div>}
     </div>
     <aside>
-      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && (
-        <strong className="opponent">
-          <img src={villainPortrait(mode.level)} alt="" width="36" height="36" />
-          {stockfishLabel(mode.level)}
-        </strong>
-      )}
       {thinking && maia && <MaiaLoadNotice retry={() => setFailed(false)} />}
       {thinking && failed && maia && <button onClick={switchToStockfish}>Jugar contra Stockfish</button>}
       {thinking && failed && (!maia || maiaState.status !== 'error') && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}

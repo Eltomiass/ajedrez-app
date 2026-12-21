@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { levels, passingScore, question, roundSize, validRoute } from '../blindfold/drills';
 import { StudyBoard } from './StudyBoard';
 
+const englishLevels = ['Colors', 'Diagonals', 'Knight routes', 'Memory'];
 const key = 'blindfold-school';
 type RecordScore = { score: number; seconds: number };
 type Progress = Record<number, RecordScore>;
@@ -13,7 +14,7 @@ function load(): Progress {
   } catch { return {}; }
 }
 
-export function SchoolPage({ onBack }: { onBack(): void }) {
+export function SchoolPage({ onBack, en = false }: { en?: boolean; onBack(): void }) {
   const [progress, setProgress] = useState(load);
   const [level, setLevel] = useState(0);
   const [warning, setWarning] = useState(false);
@@ -25,26 +26,26 @@ export function SchoolPage({ onBack }: { onBack(): void }) {
     try { localStorage.setItem(key, JSON.stringify(updated)); }
     catch { setWarning(true); }
   }
-  return <main className="blind">
-    <button onClick={level ? () => setLevel(0) : onBack}>← {level ? 'Niveles' : 'A ciegas'}</button>
-    <h1>Escuela de visualización</h1>
-    {warning && <p role="alert">El progreso solo se conserva en esta pantalla.</p>}
-    {level ? <Round level={level} finish={finish} /> : <>
-      <p>Consigue 8 de 10 aciertos para abrir el siguiente nivel.</p>
-      {levels.map((name,i) => {
+  return <main lang={en ? "en" : "es"} className="blind">
+    <button onClick={level ? () => setLevel(0) : onBack}>← {level ? (en ? 'Levels' : 'Niveles') : (en ? 'Blindfold' : 'A ciegas')}</button>
+    <h1>{en ? 'Visualization school' : 'Escuela de visualización'}</h1>
+    {warning && <p role="alert">{en ? 'Progress is only saved on this screen.' : 'El progreso solo se conserva en esta pantalla.'}</p>}
+    {level ? <Round en={en} level={level} finish={finish} /> : <>
+      <p>{en ? 'Get 8 out of 10 right to unlock the next level.' : 'Consigue 8 de 10 aciertos para abrir el siguiente nivel.'}</p>
+      {(en ? englishLevels : levels).map((name,i) => {
         const best = progress[i+1];
         const locked = i > 0 && (progress[i]?.score ?? 0) < passingScore;
         return <button key={name} disabled={locked} onClick={() => setLevel(i+1)}>
-          {i+1}. {name} {locked ? '🔒' : best && ' · ' + best.score + '/10 en ' + best.seconds + ' s'}
+          {i+1}. {name} {locked ? '🔒' : best && ' · ' + best.score + (en ? '/10 in ' : '/10 en ') + best.seconds + ' s'}
         </button>;
       })}
     </>}
   </main>;
 }
 
-function Round({ level, finish }: { level: number; finish(result: RecordScore): void }) {
+function Round({ level, finish, en }: { en: boolean; level: number; finish(result: RecordScore): void }) {
   const [index, setIndex] = useState(0);
-  const [item, setItem] = useState(() => question(level, 0));
+  const [item, setItem] = useState(() => question(level, 0, en));
   const [score, setScore] = useState(0);
   const [file, setFile] = useState('');
   const [steps, setSteps] = useState<string[]>([]);
@@ -78,7 +79,7 @@ function Round({ level, finish }: { level: number; finish(result: RecordScore): 
   }
   function next() {
     setIndex(index+1);
-    setItem(question(level, index+1));
+    setItem(question(level, index+1, en));
     setCorrect(undefined);
     setSteps([]);
     setFile('');
@@ -87,27 +88,27 @@ function Round({ level, finish }: { level: number; finish(result: RecordScore): 
     setNow(time);
   }
   return <>
-    <strong>{levels[level-1]} · {index+1}/10 · {score} aciertos · {seconds} s</strong>
+    <strong>{(en ? englishLevels : levels)[level-1]} · {index+1}/10 · {score}{en ? ' correct ·' : ' aciertos ·'} {seconds} s</strong>
     {item.fen && remaining > 0 ? <>
-      <h2>Memoriza la posición · {remaining} s</h2>
+      <h2>{en ? 'Memorize the position' : 'Memoriza la posición'} · {remaining} s</h2>
       <StudyBoard fen={item.fen} />
     </> : <>
       <h2>{item.prompt}</h2>
-      {item.route && <p>{[item.route.start,...steps].join(' → ')} · {steps.length}/{item.route.length} saltos</p>}
+      {item.route && <p>{[item.route.start,...steps].join(' → ')} · {steps.length}/{item.route.length}{en ? ' jumps' : ' saltos'}</p>}
       {correct !== undefined ? <>
-        <strong role="status">{correct ? '¡Correcto!' : 'Una respuesta válida es ' + item.answer}</strong>
-        {done ? <h2>{score}/10 en {seconds} s · {score >= passingScore ? '¡Nivel superado!' : 'Sigue practicando'}</h2>
-          : <button className="primary" onClick={next}>Siguiente</button>}
+        <strong role="status">{correct ? (en ? 'Correct!' : '¡Correcto!') : (en ? 'One valid answer is ' : 'Una respuesta válida es ') + item.answer}</strong>
+        {done ? <h2>{score}/10 {en ? 'in' : 'en'} {seconds} s · {score >= passingScore ? (en ? 'Level passed!' : '¡Nivel superado!') : (en ? 'Keep practicing' : 'Sigue practicando')}</h2>
+          : <button className="primary" onClick={next}>{en ? 'Next' : 'Siguiente'}</button>}
       </> : item.choices ? item.choices.map(choice =>
         <button key={choice} onClick={() => answer(choice)}>{choice}</button>
       ) : <>
-        <span>Columna {file}</span>
+        <span>{en ? 'File' : 'Columna'} {file}</span>
         <div className="keys">{[...'abcdefgh'].map(c =>
           <button key={c} aria-pressed={file === c} onClick={() => setFile(c)}>{c}</button>)}</div>
-        <span>Fila</span>
+        <span>{en ? 'Rank' : 'Fila'}</span>
         <div className="keys">{[...'12345678'].map(n =>
           <button key={n} disabled={!file} onClick={() => answer(file+n)}>{n}</button>)}</div>
-        {!!steps.length && <button onClick={() => setSteps(steps.slice(0,-1))}>Deshacer salto</button>}
+        {!!steps.length && <button onClick={() => setSteps(steps.slice(0,-1))}>{en ? 'Undo jump' : 'Deshacer salto'}</button>}
       </>}
     </>}
   </>;

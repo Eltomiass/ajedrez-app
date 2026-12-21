@@ -8,8 +8,9 @@
 export type CoachTopic = 'greeting' | 'feedback' | 'illegal' | 'rival' | 'question' | 'hint' | 'game-over';
 
 export interface CoachRequest {
+  lang?: 'es' | 'en';
   topic: CoachTopic;
-  /** Hechos verificados (frases cortas en español). La IA no puede salirse de aquí. */
+  /** Hechos verificados (frases cortas en el idioma elegido). La IA no puede salirse de aquí. */
   facts: string[];
   /** Lo que se dice si no hay IA o si la IA falla. */
   fallback: string;
@@ -48,8 +49,25 @@ const TASK: Record<CoachTopic, string> = {
   'game-over': 'Cierra la partida con un comentario breve y motivador.',
 };
 
+const englishTasks: Record<CoachTopic, string> = {
+  greeting: 'Welcome the student and explain how to dictate moves.',
+  feedback: 'Comment on the move. Explain any mistake kindly.',
+  illegal: 'Explain why the move is illegal to help the student visualize the board.',
+  rival: 'Announce the opponent’s move.',
+  question: 'Answer from the facts. If insufficient, say so and suggest asking “where are my pieces?”.',
+  hint: 'Give a hint without naming the exact move.',
+  'game-over': 'Close with a brief encouraging comment.',
+};
+
 /** Arma el mensaje para la IA. */
 export function buildPrompt(req: CoachRequest): string {
+  if (req.lang === 'en') return [
+    'You are a friendly blindfold chess coach for beginners. Speak clear American English.',
+    'Use ONLY the verified facts. Never invent moves, pieces or squares. Never use SAN notation.',
+    'Say “knight to f three”. Use at most two sentences. Output only the spoken response.',
+    englishTasks[req.topic], 'Facts:', ...req.facts.map(f => '- ' + f),
+    ...(req.question ? ['Student question: ' + JSON.stringify(req.question)] : []),
+  ].join('\n');
   return `${SYSTEM}\n\nTarea: ${TASK[req.topic]}\n\nHechos:\n${req.facts.map((f) => `- ${f}`).join('\n')}` +
     (req.question ? `\n\nPregunta del alumno: "${req.question}"` : '') +
     `\n\nResponde solo con lo que dirías en voz alta.`;
@@ -64,7 +82,7 @@ export function isGrounded(answer: string, req: CoachRequest): boolean {
   const known = new Set([...req.facts.join(' ').matchAll(SQUARE), ...req.fallback.matchAll(SQUARE)].map((m) => m[0]));
   for (const m of text.toLowerCase().matchAll(SQUARE)) if (!known.has(m[0])) return false;
   // Notación inglesa (Nf3, Bxe5) delata que se puso a "jugar" por su cuenta.
-  if (/\b[NBRQK]x?[a-h][1-8]\b/.test(text)) return false;
+  if (/\b(?:[NBRQK][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|[a-h][18]=[QRBN]|O-O(?:-O)?)\b/.test(text)) return false;
   return true;
 }
 

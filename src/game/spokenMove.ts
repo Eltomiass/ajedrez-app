@@ -3,7 +3,7 @@ import { PIECE_NAME, pieceWithArticle } from './tactics';
 import type { Color, PieceType, Square } from './types';
 
 /**
- * Traductor entre jugadas habladas en español y jugadas de ajedrez, para el modo "A ciegas".
+ * Traductor entre jugadas habladas en español o inglés y jugadas de ajedrez, para el modo "A ciegas".
  * Vive en src/game porque usa chess.js. No sabe nada de micrófonos ni de React: recibe texto.
  */
 
@@ -38,6 +38,59 @@ export function normalizeSpeech(text: string): string {
 type Token =
   | { t: 'piece'; v: PieceType } | { t: 'file'; v: string; raw?: string } | { t: 'rank'; v: string }
   | { t: 'square'; v: Square } | { t: 'capture' } | { t: 'promo' } | { t: 'castle'; side?: 'k' | 'q' };
+
+export type Lang = 'es' | 'en';
+export const englishPieces = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+const englishRanks = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const englishFiles: Record<string, string> = {
+  bee: 'b', be: 'b', see: 'c', sea: 'c', dee: 'd', ef: 'f', gee: 'g', aitch: 'h', age: 'h',
+};
+const englishWords: Record<string, PieceType> = {
+  king: 'k', queen: 'q', rook: 'r', bishop: 'b', knight: 'n', night: 'n', horse: 'n', pawn: 'p',
+};
+
+export function englishSquare(text: string): Square | undefined {
+  const match = /^([a-z]+) ?([1-8]|one|two|too|three|four|for|five|six|seven|eight)$/.exec(text);
+  if (!match) return;
+  const file = englishFiles[match[1]] ?? match[1];
+  if (!/^[a-h]$/.test(file)) return;
+  const rank = match[2] === 'too' ? 'two' : match[2] === 'for' ? 'four' : match[2];
+  return (file + (Number(rank) || englishRanks.indexOf(rank))) as Square;
+}
+
+function englishTokens(text: string): Token[] {
+  // Conserva la mayúscula del alfil para distinguir Bxe5 de bxe5.
+  const san = text.trim().match(/^([KQRBN]|[a-h](?=x))?([a-h])?(x)?([a-h][1-8])(?:=?([QRBN]))?[+#]?$/);
+  const tokens: Token[] = [];
+  if (san) {
+    if (san[1] && /[A-Z]/.test(san[1])) tokens.push({ t: 'piece', v: san[1].toLowerCase() as PieceType });
+    else if (san[1]) tokens.push({ t: 'piece', v: 'p' }, { t: 'file', v: san[1] });
+    if (san[2]) tokens.push({ t: 'file', v: san[2] });
+    if (san[3]) tokens.push({ t: 'capture' });
+    tokens.push({ t: 'square', v: san[4] });
+    if (san[5]) tokens.push({ t: 'promo' }, { t: 'piece', v: san[5].toLowerCase() as PieceType });
+    return tokens;
+  }
+  const normalized = normalizeSpeech(text);
+  if (/^(o o|0 0|oo)$/.test(normalized)) return [{ t: 'castle', side: 'k' }];
+  if (/^(o o o|0 0 0|ooo)$/.test(normalized)) return [{ t: 'castle', side: 'q' }];
+  const words = normalized.split(' ');
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const square = englishSquare(w);
+    const pair = englishSquare(w + ' ' + words[i + 1]);
+    if (w === 'a' && englishWords[words[i + 1]]) continue;
+    if (square) tokens.push({ t: 'square', v: square });
+    else if (pair) { tokens.push({ t: 'square', v: pair }); i++; }
+    else if (w === 'castle') tokens.push({ t: 'castle' });
+    else if (/^(short|kingside|long|queenside)$/.test(w)) tokens.push({ t: 'castle', side: /short|king/.test(w) ? 'k' : 'q' });
+    else if (/^(takes|captures|x)$/.test(w)) tokens.push({ t: 'capture' });
+    else if (/^(promotes?|equals)$/.test(w)) tokens.push({ t: 'promo' });
+    else if (englishWords[w]) tokens.push({ t: 'piece', v: englishWords[w] });
+    else if (/^[a-h]$/.test(w) || englishFiles[w]) tokens.push({ t: 'file', v: englishFiles[w] ?? w });
+  }
+  return tokens;
+}
 
 function tokenize(text: string): Token[] {
   const out: Token[] = [];
@@ -91,7 +144,8 @@ function load(fen: string): Chess { return new Chess(fen, { skipValidation: true
 const toSpoken = (m: Move): SpokenMove => ({ from: m.from, to: m.to, promotion: m.promotion as PieceType | undefined, san: m.san });
 
 /** Convierte lo que dijo (o escribió) la persona en una jugada legal de la posición. */
-export function parseSpokenMove(fen: string, text: string): ParseResult {
+export function parseSpokenMove(fen: string, text: string, lang: Lang = 'es'): ParseResult {
+  if (lang === 'en') return parseOnce(fen, text, lang);
   const first = parseOnce(fen, text);
   // "cxd5" puede ser peón de c toma d5 o Caballo toma d5 (notación en español): si como peón no vale, probamos la pieza.
   const sanPiece = normalizeSpeech(text).match(/^([dtac])x([a-h][1-8])$/);
@@ -103,10 +157,15 @@ export function parseSpokenMove(fen: string, text: string): ParseResult {
   return first;
 }
 
-function parseOnce(fen: string, text: string): ParseResult {
+function parseOnce(fen: string, text: string, lang: Lang = 'es'): ParseResult {
   const chess = load(fen);
   const legal = chess.moves({ verbose: true });
-  const tokens = tokenize(text);
+  const en = lang === 'en';
+  if (en) {
+    const exact = legal.find(m => m.san.replace(/[+#]$/, '') === text.trim().replace(/[+#]$/, ''));
+    if (exact) return { kind: 'move', move: toSpoken(exact) };
+  }
+  const tokens = en ? englishTokens(text) : tokenize(text);
   if (!tokens.length) return { kind: 'unparsed' };
 
   if (tokens.some((t) => t.t === 'castle')) {
@@ -114,7 +173,7 @@ function parseOnce(fen: string, text: string): ParseResult {
     const castles = legal.filter((m) => (side ? m.flags.includes(side) : m.flags.includes('k') || m.flags.includes('q')));
     if (castles.length === 1) return { kind: 'move', move: toSpoken(castles[0]) };
     if (castles.length > 1) return { kind: 'ambiguous', options: castles.map(toSpoken) };
-    return { kind: 'illegal', reason: explainCastle(chess, side) };
+    return { kind: 'illegal', reason: en ? (chess.inCheck() ? "You cannot castle while in check." : "Castling is unavailable. Check castling rights, blocked squares and attacks on the king’s path.") : explainCastle(chess, side) };
   }
 
   const squares = tokens.filter((t): t is { t: 'square'; v: Square } => t.t === 'square').map((t) => t.v);
@@ -145,10 +204,15 @@ function parseOnce(fen: string, text: string): ParseResult {
   if (capture) {
     const captures = candidates.filter((m) => m.captured);
     if (!captures.length && candidates.length) {
-      return { kind: 'illegal', reason: `En ${to} no hay ninguna pieza de tu rival para capturar.` };
+      return { kind: 'illegal', reason: en ? `There is no opponent piece to capture on ${to}.` : `En ${to} no hay ninguna pieza de tu rival para capturar.` };
     }
     candidates = captures;
   }
+  if (en && fileHint) {
+    candidates = candidates.filter(m => m.from[0] === fileHint);
+    if (!candidates.length) return { kind: 'illegal', reason: `No matching move from the ${fileHint} file to ${to}.` };
+  }
+  if (en && promoIdx >= 0 && !candidates.some(m => m.promotion)) return { kind: 'illegal', reason: 'Only a pawn reaching the last rank can promote.' };
   if (fileHint && candidates.length > 1) {
     const byFile = candidates.filter((m) => m.from[0] === fileHint);
     if (byFile.length) candidates = byFile;
@@ -159,7 +223,7 @@ function parseOnce(fen: string, text: string): ParseResult {
   }
   if (candidates.length === 1) return { kind: 'move', move: toSpoken(candidates[0]) };
   if (candidates.length > 1) return { kind: 'ambiguous', options: candidates.map(toSpoken) };
-  return { kind: 'illegal', reason: explainIllegal(chess, piece ?? (from ? (chess.get(from as CjsSquare)?.type as PieceType | undefined) : undefined), to, from) };
+  return { kind: 'illegal', reason: explainIllegal(chess, piece ?? (from ? (chess.get(from as CjsSquare)?.type as PieceType | undefined) : undefined), to, from, lang) };
 }
 
 const opp = (c: Color): Color => (c === 'w' ? 'b' : 'w');
@@ -186,9 +250,21 @@ function checkers(chess: Chess): string {
 }
 
 /** Explica, en lenguaje de principiante, por qué una jugada no se puede hacer. */
-export function explainIllegal(chess: Chess, piece: PieceType | undefined, to: Square, from?: Square): string {
+export function explainIllegal(chess: Chess, piece: PieceType | undefined, to: Square, from?: Square, lang: Lang = 'es'): string {
   const me = chess.turn();
   const own = chess.get(to as CjsSquare);
+  if (lang === 'en') {
+    if (from && !chess.get(from as CjsSquare)) return `There is no piece on ${from}.`;
+    if (from && chess.get(from as CjsSquare)?.color !== me) return `The piece on ${from} belongs to your opponent.`;
+    if (own?.color === me) return `Your ${englishPieces[own.type]} already occupies ${to}.`;
+    if (chess.inCheck()) return 'You are in check. Protect your king first.';
+    if (piece && !piecesOf(chess, me, piece).length) return `You have no ${englishPieces[piece]} left.`;
+    if (piece && piece !== 'p' && chess.attackers(to as CjsSquare, me).some(sq =>
+      chess.get(sq)?.type === piece && (!from || sq === from))) {
+      return `Moving that ${englishPieces[piece]} to ${to} would leave your king in check.`;
+    }
+    return piece ? `Your ${englishPieces[piece]} cannot legally move to ${to}.` : `No legal move matches that request for ${to}.`;
+  }
   const name = piece ? PIECE_NAME[piece] : 'pieza';
   if (from) {
     const there = chess.get(from as CjsSquare);
@@ -231,15 +307,25 @@ const plural = (n: string) => PLURAL[n] ?? n + 's';
 const SPOKEN_FILE: Record<string, string> = { a: 'a', b: 'be', c: 'ce', d: 'de', e: 'e', f: 'efe', g: 'ge', h: 'hache' };
 const SPOKEN_RANK = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
 /** "f3" → "efe tres", para leerlo en voz alta. */
-export function squareToSpeech(sq: string): string { return `${SPOKEN_FILE[sq[0]]} ${SPOKEN_RANK[Number(sq[1])]}`; }
+export function squareToSpeech(sq: string, lang: Lang = 'es'): string {
+  if (lang === 'en') return sq[0] + ' ' + englishRanks[Number(sq[1])];
+  return `${SPOKEN_FILE[sq[0]]} ${SPOKEN_RANK[Number(sq[1])]}`; }
 
 /** Frase para leer en voz alta una jugada de la posición `fen` (p. ej. "caballo a efe tres, jaque"). */
-export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square; promotion?: PieceType } | null): string {
+export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square; promotion?: PieceType } | null, lang: Lang = 'es'): string {
   if (!uciOrMove) return "";
   const chess = load(fen);
   const twins = chess.moves({ verbose: true }).filter((o) => o.to === uciOrMove.to && o.from !== uciOrMove.from && o.piece === chess.get(uciOrMove.from as CjsSquare)?.type);
   let m: Move;
   try { m = chess.move({ from: uciOrMove.from, to: uciOrMove.to, promotion: uciOrMove.promotion }); } catch { return ''; }
+  if (lang === 'en') {
+    const hint = m.piece === 'p' ? (m.captured ? ' on ' + m.from[0] : '') : twins.length ? ' from ' + squareToSpeech(m.from, lang) : '';
+    const action = m.captured ? ' takes ' + englishPieces[m.captured] + ' on ' : ' to ';
+    const move = m.isKingsideCastle() ? 'castle kingside' : m.isQueensideCastle() ? 'castle queenside'
+      : englishPieces[m.piece] + hint + action + squareToSpeech(m.to, lang);
+    return move + (m.promotion ? ', promote to ' + englishPieces[m.promotion] : '') +
+      (chess.isCheckmate() ? ', checkmate' : chess.inCheck() ? ', check' : '');
+  }
   let text: string;
   if (m.flags.includes('k')) text = 'enroque corto';
   else if (m.flags.includes('q')) text = 'enroque largo';
@@ -258,13 +344,17 @@ export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square;
 }
 
 /** Describe dónde están las piezas de un bando: "rey en g1; dama en d1; torres en a1 y f1; …". */
-export function describePieces(fen: string, color: Color): string {
+export function describePieces(fen: string, color: Color, lang: Lang = 'es'): string {
   const chess = load(fen);
   const order: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p'];
   const parts: string[] = [];
   for (const type of order) {
     const list = piecesOf(chess, color, type);
     if (!list.length) continue;
+    if (lang === 'en') {
+      parts.push(englishPieces[type] + (list.length > 1 ? 's' : '') + ' on ' + listSquares(list).replace(' y ', ' and '));
+      continue;
+    }
     const name = list.length === 1 ? PIECE_NAME[type] : plural(PIECE_NAME[type]);
     parts.push(`${name} en ${listSquares(list)}`);
   }

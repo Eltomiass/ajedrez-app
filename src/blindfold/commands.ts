@@ -1,4 +1,4 @@
-import { normalizeSpeech } from '../game';
+import { englishSquare, type Lang, normalizeSpeech } from '../game';
 
 /** Órdenes que la persona puede decir en vez de una jugada. */
 export type Command =
@@ -19,9 +19,24 @@ const ORDINALS: Record<string, number> = {
 };
 
 /** Reconoce una orden. Devuelve null si parece una jugada (o una pregunta libre). */
-export function parseCommand(text: string, awaitingChoice = false): Command | null {
+export function parseCommand(text: string, awaitingChoice = false, lang: Lang = 'es'): Command | null {
   const t = normalizeSpeech(text);
   const has = (...words: string[]) => words.some((w) => t.includes(w));
+  if (lang === 'en') {
+    const choices = [['one','first','1'], ['two','second','2'], ['three','third','3'], ['four','fourth','4']];
+    const index = choices.findIndex(group => group.includes(t));
+    if (awaitingChoice && index >= 0) return { kind: 'choose', index };
+    if (has('my pieces')) return { kind: 'my-pieces' };
+    if (/opponent(?: s)? pieces/.test(t)) return { kind: 'rival-pieces' };
+    const attack = t.match(/(?:what|who) (?:attacks|defends) (.+)$/);
+    const square = attack && englishSquare(attack[1]);
+    if (square) return { kind: 'attackers', square };
+    if (has('show board', 'show the board', 'peek')) return { kind: 'peek' };
+    for (const kind of ['repeat', 'hint', 'undo', 'resign', 'help'] as const) {
+      if (t.split(' ').includes(kind)) return { kind };
+    }
+    return null;
+  }
   if (awaitingChoice) {
     const words = t.split(' ');
     for (const w of words) if (w in ORDINALS && words.length <= 3) return { kind: 'choose', index: ORDINALS[w] };

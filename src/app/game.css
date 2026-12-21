@@ -129,3 +129,7 @@
 .bot-card:has(:focus-visible) { outline: 3px solid #ffd451; outline-offset: 1px; }
 .new-game small { line-height: 1.45; }
 .game aside [role="alert"] { overflow-wrap: anywhere; }
+.player-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 6px; }
+.player-row:not(:empty) { min-height: 46px; }
+.player-row .clock { flex: 1; align-items: center; gap: 6px; font-size: .85rem; }
+.player-row .opponent { font-size: .9rem; flex: 1; }

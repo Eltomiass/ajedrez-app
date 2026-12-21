@@ -84,7 +84,9 @@
 .blind .blind-row button.mic { flex: none; width: 68px; height: 68px; border-radius: 50%; font-size: 1.85rem; }
 .blind form input { flex: 1; min-width: 0; background: var(--field); cursor: text; }
 .blind form.blind-row button { flex: none; }
-.peek { position: relative; }
+.blind > label.blind-row select { font: inherit; color: inherit; background: var(--button); border: 0; border-radius: 8px; padding: 10px; }
+.chat .result-board { width: min(100%, 52dvh, 440px); margin-inline: auto; }
+.chat .result-line:empty { display: none; }
 .peek-badge {
   position: absolute;
   top: 8px;
