@@ -103,10 +103,15 @@ export function parseSpokenMove(fen: string, text: string): ParseResult {
   const promoIdx = tokens.findIndex((t) => t.t === 'promo');
   const pieces = tokens.filter((t, i): t is { t: 'piece'; v: PieceType } => t.t === 'piece' && (promoIdx < 0 || i < promoIdx));
   const promoPiece = promoIdx >= 0 ? tokens.slice(promoIdx).find((t): t is { t: 'piece'; v: PieceType } => t.t === 'piece')?.v : undefined;
-  const piece = pieces[0]?.v;
   const to = squares[squares.length - 1];
   const from = squares.length > 1 ? squares[0] : undefined;
-  const fileHint = tokens.find((t): t is { t: 'file'; v: string } => t.t === 'file')?.v;
+  let fileHint = tokens.find((t): t is { t: 'file'; v: string } => t.t === 'file')?.v;
+  let piece = pieces[0]?.v;
+  // "c f3": si ninguna pieza de la columna c llega a f3, la "c" era la letra del caballo (C, A, T, D, R).
+  if (!piece && fileHint && SAN_LETTER[fileHint] && !legal.some((m) => m.to === to && m.from[0] === fileHint)) {
+    piece = SAN_LETTER[fileHint];
+    fileHint = undefined;
+  }
 
   let candidates = legal.filter((m) => m.to === to && (!from || m.from === from));
   if (piece) candidates = candidates.filter((m) => m.piece === piece);
