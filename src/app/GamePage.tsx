@@ -7,6 +7,7 @@ import { getEngine, getMaia, loadMaia, releaseEngine } from './engineService';
 import { MaiaLoadNotice } from './MaiaLoadNotice';
 import { useMaiaLoad } from './useMaia';
 import { NewGameDialog } from './NewGameDialog';
+import { villainPortrait } from '../themes/villains';
 import { gameInfo, options, resolveMode, restoreMode, stockfishLabel, undoCount, type Mode, type Options } from './newGameOptions';
 import { PlayableBoard } from './PlayableBoard';
 import { useChessGame } from './useChessGame';
@@ -266,15 +267,17 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
 
   const id = persist.current()?.id;
   return <main className={clock ? 'game timed' : 'game'}>
-    <header>
+    <header className="play-header">
       <Logo />
       <h1 className="visually-hidden">Ajedrez</h1>
-      <button onClick={onShowGames}>Mis partidas</button>
-      <button onClick={onShowAppearance}>Apariencia</button>
-      {links}
       <div role="status" className={'turn ' + turn}>
         {ending || (thinking && !failed ? 'La máquina está pensando…' : statusText(snapshot))}
       </div>
+      <nav className="play-actions">
+        <button onClick={onShowGames}>Mis partidas</button>
+        <button onClick={onShowAppearance}>Apariencia</button>
+        {links}
+      </nav>
     </header>
     {(warning || persist.error) && <p role="alert">{persist.error || warning}</p>}
     <div>
@@ -284,7 +287,12 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
       {clock && <Clock clock={clock} color={orientation} />}
     </div>
     <aside>
-      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && <strong>{stockfishLabel(mode.level)}</strong>}
+      {maia ? <strong>Maia (Elo {mode.maiaElo})</strong> : bot && (
+        <strong className="opponent">
+          <img src={villainPortrait(mode.level)} alt="" width="36" height="36" />
+          {stockfishLabel(mode.level)}
+        </strong>
+      )}
       {thinking && maia && <MaiaLoadNotice retry={() => setFailed(false)} />}
       {thinking && failed && maia && <button onClick={switchToStockfish}>Jugar contra Stockfish</button>}
       {thinking && failed && (!maia || maiaState.status !== 'error') && <button onClick={() => setFailed(false)}>Falló el motor. Reintentar</button>}

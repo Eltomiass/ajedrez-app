@@ -8,6 +8,36 @@ import { deleteSetting, listGames, setSetting } from '../storage';
 import { ThemeProvider } from '../themes';
 import { GamePage } from './GamePage';
 import { HomeContext } from './Logo';
+import { NewGameDialog } from './NewGameDialog';
+import { options } from './newGameOptions';
+
+it('muestra ocho fichas de Stockfish y envía el nivel elegido al empezar', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const begin = vi.fn();
+  const initial = options({ mode: 'bot', level: 2 });
+  // jsdom no implementa showModal.
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  try {
+    flushSync(() => root.render(<NewGameDialog initial={initial} close={vi.fn()} begin={begin} />));
+    const cards = host.querySelectorAll('[role="radiogroup"] label');
+    expect(cards).toHaveLength(8);
+    cards.forEach((card, index) => {
+      expect(card.querySelector('img[alt=""]')).toBeTruthy();
+      expect(card.textContent).toContain(`Nivel ${index + 1}`);
+      expect(card.querySelector<HTMLInputElement>('input[type="radio"][name="level"]')?.checked).toBe(index === 1);
+    });
+    flushSync(() => cards[6].querySelector('img')!.click());
+    expect(host.querySelector<HTMLInputElement>('input:checked')?.value).toBe('7');
+    host.querySelector<HTMLButtonElement>('form button:last-child')!.click();
+    expect(begin).toHaveBeenCalledWith({ ...initial, level: 7 });
+  } finally {
+    root.unmount();
+    host.remove();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  }
+});
 
 it('llama al inicio al pulsar el logo del tablero', async () => {
   const host = document.createElement('div');

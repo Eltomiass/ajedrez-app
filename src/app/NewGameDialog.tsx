@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOT_LEVELS } from '../engine/bot';
 import { TIME_CONTROLS } from '../game/clock';
+import { villainPortrait } from '../themes/villains';
 import { MaiaElo } from './MaiaElo';
 import type { Options } from './newGameOptions';
 
@@ -31,11 +32,20 @@ export function NewGameDialog({ initial, close, begin }: {
         {value.engine === 'maia' ? <>
           <MaiaElo value={value.maiaElo} change={maiaElo => setValue({ ...value, maiaElo })} />
           <small>Maia aprendió de millones de partidas de personas: comete errores humanos típicos de ese nivel.</small>
-        </> : <label>Nivel
-          <select value={value.level} onChange={e => setValue({ ...value, level: Number(e.target.value) })}>
-            {BOT_LEVELS.map(l => <option key={l.level} value={l.level}>Nivel {l.level} · {l.name} ({l.rank}) · {l.elo}</option>)}
-          </select>
-        </label>}
+        </> : <div className="bot-levels" role="radiogroup" aria-label="Nivel de Stockfish">
+          {BOT_LEVELS.map(({ level, name, rank, elo }) => (
+            <label className="bot-card" key={level}>
+              <input className="visually-hidden" type="radio" name="level" value={level}
+                checked={value.level === level} onChange={() => setValue({ ...value, level })} />
+              <img src={villainPortrait(level)} alt="" width="52" height="52" />
+              <span>
+                <strong>{name}</strong>
+                <small>{rank} · Elo {elo}</small>
+                <small>Nivel {level}</small>
+              </span>
+            </label>
+          ))}
+        </div>}
         <label>Tu color
           <select value={value.userColor} onChange={e => setValue({ ...value, userColor: e.target.value as Options['userColor'] })}>
             <option value="w">Blancas</option><option value="b">Negras</option><option value="random">Al azar</option>

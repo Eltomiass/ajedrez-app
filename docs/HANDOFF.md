@@ -4,6 +4,11 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-20 — Codex — F7-03
+Encabezado compartido en partida y Mis partidas. Añadí ocho fichas seleccionables de Stockfish, el retrato del rival en partida y una prueba del nivel enviado a `begin`. Maia conserva el texto.
+
+Pasaron 111 pruebas con `npm test -- --pool=threads` (el entorno bloquea los procesos predeterminados con EPERM). Vite generó la PWA. Falta que Claude revise `grin` sin uso en `src/themes/villains.ts:25` (TS6133), incluya ese archivo en Git y repita `npm run build`. Pendiente comprobar el diseño en iPhone.
+
 ## 2026-12-19 — Claude (revisión de F7-02)
 - **Hice:** revisé y commiteé el trabajo de Codex: profesor debajo del tablero en celular, franja fija de la barra de estado, modo Negro OLED (Appearance.appBackground, data-app-theme) y niveles Stockfish con villanos (Alvida → Kaido, campo rank).
 - **Falta:** piezas de los Mugiwara: Codex se negó a dibujar personajes de One Piece (hizo animales marineros, guardados fuera del repo); decide el usuario.

@@ -118,12 +118,14 @@ export function GamesPage({ links, onBack, onOpen, onReview, onShowImport }: Gam
     && (!outcome || userOutcome(game.result, game.userColor) === outcome)) ?? [];
   return (
     <main className="game games">
-      <header>
+      <header className="play-header">
         <Logo />
         <h1>Mis partidas</h1>
-        {links}
-        <button disabled={busy} onClick={onShowImport}>Importar</button>
-        <button disabled={busy} onClick={onBack}>Volver al tablero</button>
+        <nav className="play-actions">
+          <button disabled={busy} onClick={onShowImport}>Importar</button>
+          <button disabled={busy} onClick={onBack}>Volver al tablero</button>
+          {links}
+        </nav>
       </header>
       <div className="games-filters">
         <label>Origen

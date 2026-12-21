@@ -18,7 +18,7 @@ export function App() {
   const showGames = () => setView('games');
   const review = (gameId: string, initialPly?: number) => setView({ name: 'review', gameId, initialPly });
   const links = <>
-    <button onClick={() => setView('exercises')}>Entrena con tus errores</button>
+    <button onClick={() => setView('exercises')}>Entrenar errores</button>
     <button onClick={() => setView('stats')}>Mis errores</button>
   </>;
 

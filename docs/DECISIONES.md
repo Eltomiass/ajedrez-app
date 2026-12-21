@@ -81,3 +81,6 @@ El rival se guarda en cada partida. Si falla Maia, cambiar a Stockfish conserva 
 
 ## D-020 (2026-12-19) — App de iPhone (IPA sin firmar) con Capacitor y GitHub Actions
 Capacitor 9.2 (MIT) envuelve la carpeta dist/ en una app nativa de iOS sin reescribir nada. Como el IPA solo se compila en una Mac con Xcode, el flujo .github/workflows/ios.yml lo genera en una Mac de GitHub (gratis en repositorios públicos; en privados consume minutos). El IPA va **sin firmar** porque el usuario lo firma con Signulous, así que no hacen falta certificados de Apple. La carpeta ios/ no se guarda en Git: se crea en cada ejecución (en Windows, cap add falla al crear enlaces simbólicos). Dentro de la app nativa no se registra el service worker (los archivos ya van dentro de la app) y crypto.randomUUID tiene respaldo (src/util/id.ts) porque no existe fuera de contextos seguros. Íconos: resources/king.svg → scripts/render-icons.mjs (Edge sin ventana).
+
+## D-021 (2026-12-20) — Navegación y niveles en móvil
+Usamos «Entrenar errores» para mantener los cuatro botones en dos columnas iguales. Las fichas van en una columna para conservar la legibilidad del rango y el Elo. Los controles de radio nativos permiten seleccionar con teclado o tocando cualquier parte de la ficha.
