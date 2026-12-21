@@ -104,3 +104,13 @@ describe('deshacer', () => {
     expect((await s.say('repite')).at(-1)?.text).toBe('Tu rival todavía no ha jugado.');
   });
 });
+
+describe('respuestas de la IA en bucle', () => {
+  it('descarta textos repetidos y recorta a dos frases', async () => {
+    const req = { topic: 'greeting' as const, facts: ['El alumno juega con blancas.'], fallback: '¡Vamos!' };
+    const loop: Coach = { name: 'l', available: async () => true, say: async () => '¡Hola! Bienvenido. ¡Hola! Bienvenido.' };
+    expect(await safeSay(loop, req)).toBe('¡Vamos!');
+    const long: Coach = { name: 'm', available: async () => true, say: async () => 'Uno. Dos. Tres.' };
+    expect(await safeSay(long, req)).toBe('Uno. Dos.');
+  });
+});

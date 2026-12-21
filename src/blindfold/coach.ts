@@ -76,7 +76,11 @@ export async function safeSay(coach: Coach | undefined, req: CoachRequest, timeo
       coach.say(req),
       new Promise<string>((_, reject) => setTimeout(() => reject(new Error('tiempo')), timeoutMs)),
     ]);
-    return isGrounded(answer, req) ? answer.trim() : req.fallback;
+    // Máximo 2 frases, y sin frases repetidas (a veces el modelo se queda en bucle).
+    const sentences = answer.trim().match(/[^.!?¡¿]*[¡¿]?[^.!?]*[.!?]+|[^.!?]+$/g)?.map((x) => x.trim()).filter(Boolean) ?? [];
+    if (new Set(sentences).size < sentences.length) return req.fallback;
+    const short = sentences.slice(0, 2).join(' ');
+    return isGrounded(short, req) ? short : req.fallback;
   } catch {
     return req.fallback;
   }
