@@ -1,0 +1,14 @@
+.coach-chat { background: var(--panel); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.coach-chat h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.coach-chat h3 small { font-weight: 400; opacity: .7; font-size: .78rem; }
+.coach-chat-log { max-height: 260px; overflow-y: auto; display: grid; gap: 8px; }
+.coach-chat-log p { margin: 0; padding: 9px 12px; border-radius: 14px; line-height: 1.4; max-width: 88%; }
+.coach-chat-you { justify-self: end; background: var(--selected, #2c4b5c); }
+.coach-chat-coach { justify-self: start; background: var(--button); }
+.coach-chat-coach button { display: block; margin-top: 6px; background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; cursor: pointer; }
+.coach-chat-hint { opacity: .7; }
+.coach-chat-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.coach-chat-chips button, .coach-chat form button { min-height: 40px; border: 0; border-radius: 9px; background: var(--button); color: inherit; font: 600 .85rem system-ui; cursor: pointer; }
+.coach-chat form { display: flex; gap: 8px; }
+.coach-chat input { flex: 1; min-width: 0; border: 0; border-radius: 9px; padding: 10px; background: var(--field, #0d1a21); color: inherit; font: inherit; }
+.coach-chat form button { padding-inline: 14px; background: var(--accent); color: #133731; }
