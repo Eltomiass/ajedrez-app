@@ -1,0 +1,109 @@
+.play-actions .blind-link { grid-column: 1 / -1; color: var(--accent); }
+.play-header::after {
+  content: '';
+  grid-column: 1 / -1;
+  width: 6px;
+  height: 6px;
+  margin: 0 auto;
+  transform: translateX(-6px);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 12px 0 var(--border);
+}
+.blind {
+  --accent: #9de2cd;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 580px);
+  margin: auto;
+  padding: 16px;
+}
+.blind :is(p,h1,h2) { margin: 0; }
+.blind h1 { font: bold 1.7rem Georgia, serif; }
+.blind h2 { font-size: 1.2rem; }
+.blind fieldset {
+  display: grid;
+  gap: 12px;
+  background: var(--panel);
+  border: none;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+}
+.blind label.read { display: flex; gap: 8px; align-items: center; min-height: 34px; }
+.blind .read input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; }
+.blind button:not(.square), .blind form input {
+  color: inherit;
+  font: 600 1rem system-ui;
+  background: var(--button);
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-height: 46px;
+  cursor: pointer;
+}
+.blind button:is(.primary,[aria-pressed=true]) { color: #133731; background: var(--accent); }
+.blind button:not(.square):disabled { opacity: .52; cursor: default; }
+.blind button:not(.square):enabled:hover { filter: brightness(1.12); }
+.blind .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.blind-row, .blind-stats { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.blind-row .dots { color: var(--accent); width: 84px; text-align: right; }
+.blind.chat {
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: .92rem;
+}
+.chat > * { flex-shrink: 0; }
+.chat .blind-row button { font-size: .9rem; flex: 1; }
+.blind-row:has(h1) button { flex: none; }
+.blind-stats { background: var(--panel); border-radius: 12px; padding: 8px; gap: 2px; }
+.blind-stats span { text-align: center; font-size: .75rem; flex: 1; }
+.blind-stats b { display: block; font-size: 1rem; color: var(--accent); }
+.blind [role=log] { flex: 1; min-height: 110px; overflow-y: auto; overscroll-behavior: contain; }
+.blind article {
+  width: fit-content;
+  max-width: 89%;
+  padding: 10px 14px;
+  margin-block: 10px;
+  line-height: 1.45;
+  background: var(--panel);
+  border-radius: 16px 16px 16px 3px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.blind article strong { display: flex; align-items: center; gap: 6px; color: #b9dcff; font-size: .85rem; }
+.blind article img { border-radius: 50%; }
+.blind .you { margin-left: auto; background: var(--selected); border-radius: 16px 16px 3px; }
+.blind :is(.good,.you) strong, .blind [role=status] { color: var(--accent); }
+.blind .warn strong, .blind .rival strong { color: #ffd791; }
+.blind .bad strong { color: #ffa8ab; }
+.blind [role=status] { text-align: center; }
+.blind .blind-row button.mic { flex: none; width: 68px; height: 68px; border-radius: 50%; font-size: 1.85rem; }
+.blind form input { flex: 1; min-width: 0; background: var(--field); cursor: text; }
+.blind form.blind-row button { flex: none; }
+.peek { position: relative; }
+.peek-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #000a;
+  color: #fff;
+  font: 600 .85rem system-ui;
+  pointer-events: none;
+}
+.study-board { width: min(100%, 52dvh, 440px); margin: auto; }
+.blind-board .board small { visibility: hidden; }
+@media (max-height: 560px) {
+  .chat { overflow-y: auto; }
+  .chat .blind-row button.mic { width: 48px; height: 48px; font-size: 1.3rem; }
+}
+@media (max-width: 360px) {
+  .blind-row .dots { width: auto; }
+  .chat .blind-row { font-size: .8rem; }
+}

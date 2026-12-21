@@ -84,3 +84,8 @@ Capacitor 9.2 (MIT) envuelve la carpeta dist/ en una app nativa de iOS sin reesc
 
 ## D-021 (2026-12-20) — Navegación y niveles en móvil
 Usamos «Entrenar errores» para mantener los cuatro botones en dos columnas iguales. Las fichas van en una columna para conservar la legibilidad del rango y el Elo. Los controles de radio nativos permiten seleccionar con teclado o tocando cualquier parte de la ficha.
+
+## D-022 (2026-12-20) — A ciegas y escuela
+La sesión a ciegas permanece en memoria al volver a la partida normal. Al salir se interrumpen micrófono y lectura. El tablero normal utiliza su pausa de reloj al desmontarse. El quinto botón ocupa la fila completa. La escuela conserva el mejor puntaje por nivel y, en empate, el menor tiempo para que practicar no vuelva a bloquear niveles.
+
+Vitest usa hilos por defecto porque el sandbox de Windows impide iniciar procesos de prueba separados con spawn EPERM.

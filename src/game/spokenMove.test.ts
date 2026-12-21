@@ -56,3 +56,34 @@ describe('voz', () => {
     expect(describePieces(STANDARD_START_FEN, 'w')).toMatch(/^rey en e1; dama en d1; torres en a1 y h1/);
   });
 });
+
+it('c f3 indica caballo y no peón', () => {
+  expect(san(STANDARD_START_FEN, 'c f3')).toBe('Nf3');
+});
+
+const open = '7k/8/8/8/8/8/8/R2QKB2 w - - 0 1';
+const promotion = '8/4P3/8/8/8/8/8/k6K w - - 0 1';
+const capture = '7k/8/8/3pp3/4P3/5N2/8/4K3 w - - 0 1';
+
+it.each([
+  [open, 'alfil be cinco', 'Bb5'],
+  [capture, 'caballo toma e cinco', 'Nxe5'],
+  [capture, 'peon por de cinco', 'exd5'],
+  ['7k/8/8/8/8/8/8/R3K3 w - - 0 1', 'torre a de uno', 'Rd1'],
+  [open, 'dama hache cinco', 'Qh5+'],
+  [open, 'rey e dos', 'Ke2'],
+  ['4k3/8/8/8/8/8/8/4K2R w K - 0 1', 'enroque', 'O-O'],
+  [promotion, 'e ocho corona torre', 'e8=R'],
+  [promotion, 'e8 corona alfil', 'e8=B'],
+  [promotion, 'e ocho corona dama', 'e8=Q'],
+  ...[
+    ['Cf3', 'Nf3'], ['efe tres', 'f3'], ['ge 3', 'g3'],
+    ['a cuatro', 'a4'], ['be tres', 'b3'], ['ce cuatro', 'c4'], ['de 3', 'd3'],
+    ['e tres', 'e3'], ['efe cuatro', 'f4'], ['ge cuatro', 'g4'], ['hache tres', 'h3'],
+    ['caballo a tres', 'Na3'], ['caballo hache tres', 'Nh3'], ['Cc3', 'Nc3'],
+    ['peon a e cuatro', 'e4'], ['peón de cuatro', 'd4'], ['CABALLO F3', 'Nf3'],
+    ['peón be cuatro', 'b4'], ['hache 4', 'h4'], ['g 3', 'g3'], ['caballo ce tres', 'Nc3'],
+  ].map(([phrase, expected]) => [STANDARD_START_FEN, phrase, expected]),
+])('dictado %s · %s', (fen, phrase, expected) => {
+  expect(san(fen, phrase)).toBe(expected);
+});

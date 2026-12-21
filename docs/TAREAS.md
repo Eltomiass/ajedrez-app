@@ -8,6 +8,7 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 ## En curso
 
 ## Hecho
+- [F8-02] Pantalla A ciegas, deslizamiento y escuela — **Codex**
 - [F7-03] Encabezado simétrico y selector de niveles con fichas — **Codex**
 - [F7-02] iPhone: zonas seguras, desplazamiento, profesor bajo el tablero, modo Negro OLED y niveles con villanos de One Piece — **Codex**
 - [F7-01] App de iPhone: Capacitor, íconos del rey y flujo de GitHub Actions que genera el IPA sin firmar — **Claude**

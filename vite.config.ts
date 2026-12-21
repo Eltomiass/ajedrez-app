@@ -66,6 +66,8 @@ export default defineConfig({
     alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }],
   },
   test: {
+    // Los procesos separados fallan con EPERM en el sandbox de Windows.
+    pool: 'threads',
     environment: 'node',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },
