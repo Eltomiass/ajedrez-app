@@ -110,6 +110,32 @@ const kaido = portrait('#ddd6fe', '#4c1d95',
   `<path d="M38 58 Q44 54 50 57 Q56 54 62 58 L62 64 Q56 60 50 63 Q44 60 38 64 Z" fill="${INK}"/>` +
   `<path d="M42 64 Q50 84 58 64 Z" fill="${INK}"/>`);
 
+/** Maia: la rival "humana". Una chica con cola de caballo, lentes y un peón en el broche. */
+export const MAIA_PORTRAIT = portrait('#ede9fe', '#7c3aed',
+  shoulders('#7c3aed') +
+  `<path d="M42 72 L50 80 L58 72" fill="#f8fafc" stroke="${INK}" stroke-width="2"/>` +
+  `<circle cx="50" cy="88" r="5" fill="#fde68a" stroke="${INK}" stroke-width="1.5"/>` +
+  `<path d="M64 34 Q86 30 84 52 Q82 68 74 74 Q76 58 68 46 Z" fill="#7c2d12" stroke="${INK}" stroke-width="2"/>` +
+  neck() + head() +
+  `<path d="M31 44 Q30 24 50 23 Q70 24 69 44 Q64 32 52 31 Q40 30 31 44 Z" fill="#7c2d12" stroke="${INK}" stroke-width="2"/>` +
+  `<circle cx="66" cy="33" r="4" fill="#f472b6" stroke="${INK}" stroke-width="1.5"/>` +
+  `<circle cx="43" cy="47" r="5.5" fill="#fff" fill-opacity=".5" stroke="${INK}" stroke-width="2"/><circle cx="57" cy="47" r="5.5" fill="#fff" fill-opacity=".5" stroke="${INK}" stroke-width="2"/>` +
+  `<path d="M48.5 47 L51.5 47" stroke="${INK}" stroke-width="2"/>` + eyes(47) +
+  `<path d="M43 57 Q50 63 57 57" fill="none" stroke="${INK}" stroke-width="2"/>` +
+  `<circle cx="38" cy="55" r="2.5" fill="#fda4af" opacity=".8"/><circle cx="62" cy="55" r="2.5" fill="#fda4af" opacity=".8"/>`);
+
+/** Stockfish: un pez con corona de rey (el motor más fuerte). */
+export const STOCKFISH_PORTRAIT = portrait('#cffafe', '#0e7490',
+  `<path d="M14 70 Q20 62 30 66 Q40 58 50 64 Q60 58 70 66 Q80 62 86 70 L100 100 L0 100 Z" fill="#67e8f9" opacity=".6"/>` +
+  `<path d="M76 50 L92 36 L90 64 Z" fill="#0891b2" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+  `<ellipse cx="50" cy="52" rx="30" ry="20" fill="#22d3ee" stroke="${INK}" stroke-width="2"/>` +
+  `<path d="M44 34 Q52 22 62 34" fill="#0891b2" stroke="${INK}" stroke-width="2"/>` +
+  `<path d="M54 40 Q60 52 54 64 M62 42 Q68 52 62 62" fill="none" stroke="#0e7490" stroke-width="2"/>` +
+  `<circle cx="34" cy="48" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="33" cy="48" r="2.8" fill="${INK}"/>` +
+  `<path d="M22 58 Q28 62 32 58" fill="none" stroke="${INK}" stroke-width="2"/>` +
+  `<path d="M24 32 L26 20 L32 27 L36 16 L40 27 L46 20 L46 32 Z" fill="#facc15" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+  `<circle cx="36" cy="16" r="2" fill="#facc15" stroke="${INK}" stroke-width="1.5"/>`);
+
 export const VILLAIN_PORTRAITS: Record<number, string> = {
   1: alvida, 2: buggy, 3: arlong, 4: lucci, 5: kid, 6: doflamingo, 7: akainu, 8: kaido,
 };
