@@ -95,3 +95,12 @@ describe('profesor con IA', () => {
     expect(await safeSay(broken, req)).toBe('Eso fue un error.');
   });
 });
+
+describe('deshacer', () => {
+  it('después de deshacer, "repite" ya no anuncia la jugada borrada', async () => {
+    const s = new BlindfoldSession({ userColor: 'w', feedback: 'exam' }, fakeDeps(['e7e5']));
+    await s.say('e4');
+    await s.say('deshacer');
+    expect((await s.say('repite')).at(-1)?.text).toBe('Tu rival todavía no ha jugado.');
+  });
+});

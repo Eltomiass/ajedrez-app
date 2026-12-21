@@ -36,7 +36,7 @@ export function normalizeSpeech(text: string): string {
 }
 
 type Token =
-  | { t: 'piece'; v: PieceType } | { t: 'file'; v: string } | { t: 'rank'; v: string }
+  | { t: 'piece'; v: PieceType } | { t: 'file'; v: string; raw?: string } | { t: 'rank'; v: string }
   | { t: 'square'; v: Square } | { t: 'capture' } | { t: 'promo' } | { t: 'castle'; side?: 'k' | 'q' };
 
 function tokenize(text: string): Token[] {
@@ -53,7 +53,14 @@ function tokenize(text: string): Token[] {
     if (PROMO_WORDS.has(w)) { out.push({ t: 'promo' }); continue; }
     if (RANK_WORDS[w]) { out.push({ t: 'rank', v: RANK_WORDS[w] }); continue; }
     if (/^[1-8]$/.test(w)) { out.push({ t: 'rank', v: w }); continue; }
-    if (FILE_WORDS[w]) { out.push({ t: 'file', v: FILE_WORDS[w] }); continue; }
+    if (FILE_WORDS[w]) { out.push({ t: 'file', v: FILE_WORDS[w], raw: w }); continue; }
+    // Captura de peón: "dxe5", "axb4" (la primera letra es la columna, no una pieza).
+    const pawnCapture = w.match(/^([a-h])x([a-h][1-8])([dtac])?$/);
+    if (pawnCapture) {
+      out.push({ t: 'piece', v: 'p' }, { t: 'file', v: pawnCapture[1] }, { t: 'capture' }, { t: 'square', v: pawnCapture[2] as Square });
+      if (pawnCapture[3]) out.push({ t: 'promo' }, { t: 'piece', v: SAN_LETTER[pawnCapture[3]] });
+      continue;
+    }
     // Formas compactas: "e4", "cf3", "exd5", "axb4", "e8d" (promoción a dama).
     const compact = w.match(/^([rdtacp])?([a-h])?(x)?([a-h][1-8])([dtac])?$/);
     if (compact) {
@@ -85,6 +92,18 @@ const toSpoken = (m: Move): SpokenMove => ({ from: m.from, to: m.to, promotion: 
 
 /** Convierte lo que dijo (o escribió) la persona en una jugada legal de la posición. */
 export function parseSpokenMove(fen: string, text: string): ParseResult {
+  const first = parseOnce(fen, text);
+  // "cxd5" puede ser peón de c toma d5 o Caballo toma d5 (notación en español): si como peón no vale, probamos la pieza.
+  const sanPiece = normalizeSpeech(text).match(/^([dtac])x([a-h][1-8])$/);
+  if (sanPiece && first.kind !== 'move' && first.kind !== 'ambiguous') {
+    const word = { d: 'dama', t: 'torre', a: 'alfil', c: 'caballo' }[sanPiece[1] as 'd' | 't' | 'a' | 'c'];
+    const second = parseOnce(fen, `${word} toma ${sanPiece[2]}`);
+    if (second.kind === 'move' || second.kind === 'ambiguous') return second;
+  }
+  return first;
+}
+
+function parseOnce(fen: string, text: string): ParseResult {
   const chess = load(fen);
   const legal = chess.moves({ verbose: true });
   const tokens = tokenize(text);
@@ -105,10 +124,13 @@ export function parseSpokenMove(fen: string, text: string): ParseResult {
   const promoPiece = promoIdx >= 0 ? tokens.slice(promoIdx).find((t): t is { t: 'piece'; v: PieceType } => t.t === 'piece')?.v : undefined;
   const to = squares[squares.length - 1];
   const from = squares.length > 1 ? squares[0] : undefined;
-  let fileHint = tokens.find((t): t is { t: 'file'; v: string } => t.t === 'file')?.v;
+  const fileToken = tokens.find((t): t is { t: 'file'; v: string; raw?: string } => t.t === 'file');
+  let fileHint = fileToken?.v;
+  const capture = tokens.some((t) => t.t === 'capture');
   let piece = pieces[0]?.v;
   // "c f3": si ninguna pieza de la columna c llega a f3, la "c" era la letra del caballo (C, A, T, D, R).
-  if (!piece && fileHint && SAN_LETTER[fileHint] && !legal.some((m) => m.to === to && m.from[0] === fileHint)) {
+  // Solo con una letra suelta que no sea la preposición "a" ("de" ya no es una letra suelta).
+  if (!piece && fileHint && fileToken?.raw?.length === 1 && fileToken.raw !== 'a' && SAN_LETTER[fileHint] && !legal.some((m) => m.to === to && m.from[0] === fileHint)) {
     piece = SAN_LETTER[fileHint];
     fileHint = undefined;
   }
@@ -119,6 +141,13 @@ export function parseSpokenMove(fen: string, text: string): ParseResult {
     // Sin pieza nombrada, "e4" es jugada de peón (como en notación). Si ningún peón llega, se consideran todas.
     const pawns = candidates.filter((m) => m.piece === 'p');
     if (pawns.length) candidates = pawns;
+  }
+  if (capture) {
+    const captures = candidates.filter((m) => m.captured);
+    if (!captures.length && candidates.length) {
+      return { kind: 'illegal', reason: `En ${to} no hay ninguna pieza de tu rival para capturar.` };
+    }
+    candidates = captures;
   }
   if (fileHint && candidates.length > 1) {
     const byFile = candidates.filter((m) => m.from[0] === fileHint);
@@ -208,6 +237,7 @@ export function squareToSpeech(sq: string): string { return `${SPOKEN_FILE[sq[0]
 export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square; promotion?: PieceType } | null): string {
   if (!uciOrMove) return "";
   const chess = load(fen);
+  const twins = chess.moves({ verbose: true }).filter((o) => o.to === uciOrMove.to && o.from !== uciOrMove.from && o.piece === chess.get(uciOrMove.from as CjsSquare)?.type);
   let m: Move;
   try { m = chess.move({ from: uciOrMove.from, to: uciOrMove.to, promotion: uciOrMove.promotion }); } catch { return ''; }
   let text: string;
@@ -215,10 +245,11 @@ export function moveToSpeech(fen: string, uciOrMove: { from: Square; to: Square;
   else if (m.flags.includes('q')) text = 'enroque largo';
   else {
     const who = m.piece === 'p' ? 'peón' : PIECE_NAME[m.piece as PieceType];
-    const fromHint = m.piece === 'p' && m.captured ? ` de ${SPOKEN_FILE[m.from[0]]}` : '';
+    // Si otra pieza igual podía ir a la misma casilla, se dice de dónde sale ("caballo de b1 a d2").
+    const fromHint = m.piece === 'p' ? (m.captured ? ` de ${SPOKEN_FILE[m.from[0]]}` : '') : twins.length ? ` de ${squareToSpeech(m.from)}` : '';
     text = m.captured
       ? `${who}${fromHint} toma ${PIECE_NAME[m.captured as PieceType]} en ${squareToSpeech(m.to)}`
-      : `${who} a ${squareToSpeech(m.to)}`;
+      : `${who}${fromHint} a ${squareToSpeech(m.to)}`;
     if (m.promotion) text += `, corona ${PIECE_NAME[m.promotion as PieceType]}`;
   }
   if (chess.isCheckmate()) text += ', jaque mate';

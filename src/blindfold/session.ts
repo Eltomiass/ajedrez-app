@@ -240,6 +240,7 @@ export class BlindfoldSession {
         if (this.game.turn === me) this.game.undo(); // primero la respuesta del rival
         this.game.undo();
         this.pending = null;
+        this.lastRival = this.lastRivalFromHistory();
         return [this.msg('coach', 'Listo, deshice tu última jugada. Vuelve a intentarlo.', 'info')];
       }
       case 'resign': {
@@ -262,6 +263,17 @@ export class BlindfoldSession {
     const e = await this.deps.evaluate(fen);
     this.evals.set(fen, e);
     return e;
+  }
+
+  /** Última jugada del rival según el historial actual (tras deshacer). */
+  private lastRivalFromHistory(): string {
+    const history = this.game.snapshot().history;
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i].color === this.options.userColor) continue;
+      const before = i === 0 ? this.game.initialFen : history[i - 1].fenAfter;
+      return capital(moveToSpeech(before, parseUci(history[i].uci)));
+    }
+    return '';
   }
 
   private priorFens(): string[] {

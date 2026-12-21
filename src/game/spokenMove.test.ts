@@ -87,3 +87,22 @@ it.each([
 ])('dictado %s · %s', (fen, phrase, expected) => {
   expect(san(fen, phrase)).toBe(expected);
 });
+
+describe('correcciones de la revisión de Codex', () => {
+  const afterD4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 2';
+  it('dxe5 es captura de peón; cxd5 puede ser caballo', () => {
+    expect(san(afterD4E5, 'dxe5')).toBe('dxe5');
+    expect(san('rnbqkbnr/ppp1pppp/8/3p4/8/2N5/PPPPPPPP/R1BQKBNR w KQkq - 0 2', 'cxd5')).toBe('Nxd5');
+  });
+  it('las preposiciones no se vuelven piezas', () => {
+    expect(san(STANDARD_START_FEN, 'a e4')).toBe('e4');
+    expect(san(STANDARD_START_FEN, 'de e2 a e4')).toBe('e4');
+  });
+  it('"toma" exige una captura', () => {
+    const r = parseSpokenMove(STANDARD_START_FEN, 'caballo toma f3');
+    expect(r.kind === 'illegal' && r.reason).toMatch(/no hay ninguna pieza/);
+  });
+  it('anuncia el origen cuando dos piezas iguales podían ir a la misma casilla', () => {
+    expect(moveToSpeech('4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1', { from: 'b1', to: 'd2' })).toBe('caballo de be uno a de dos');
+  });
+});

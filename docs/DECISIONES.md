@@ -89,3 +89,9 @@ Usamos «Entrenar errores» para mantener los cuatro botones en dos columnas igu
 La sesión a ciegas permanece en memoria al volver a la partida normal. Al salir se interrumpen micrófono y lectura. El tablero normal utiliza su pausa de reloj al desmontarse. El quinto botón ocupa la fila completa. La escuela conserva el mejor puntaje por nivel y, en empate, el menor tiempo para que practicar no vuelva a bloquear niveles.
 
 Vitest usa hilos por defecto porque el sandbox de Windows impide iniciar procesos de prueba separados con spawn EPERM.
+
+## D-022 · Modo A ciegas: voz nativa y profesor con Apple Intelligence (Claude, 2026-12-20)
+- Dependencias nuevas: `@capacitor-community/speech-recognition` y `@capacitor-community/text-to-speech` (MIT) para dictar y leer en voz alta en el iPhone; `@capgo/capacitor-llm` (MPL-2.0) para usar Apple Intelligence sin internet (iOS 26+, iPhone compatible).
+- Regla de oro: chess.js y Stockfish deciden qué es verdad; la IA solo redacta. `isGrounded` descarta respuestas que mencionan casillas que no están en los hechos o usan notación inglesa, y entonces se usa la frase preparada.
+- Cada pregunta a la IA abre un chat nuevo (memoria de ≈4.000 tokens) y se hace una a la vez.
+- Los permisos de micrófono y dictado se agregan al Info.plist en GitHub Actions (el proyecto iOS se genera allí).
