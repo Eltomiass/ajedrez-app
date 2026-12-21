@@ -107,7 +107,7 @@ Vitest usa hilos por defecto porque el sandbox de Windows impide iniciar proceso
 - Desde el visor se guarda una copia independiente, incluso sin jugadas, en una transacción con los ajustes de partida activa. Así se conserva el FEN al salir antes de mover y al cancelar el diálogo sigue intacta la partida anterior.
 - El cartel vive en Mis errores para conservar la rejilla del inicio. El Elo se recalcula por fecha de creación desde 800 con K=32, conservando decimales entre partidas. La cifra visible redondeada se multiplica por un millón de berries.
 
-## D-023 — Datos de Lichess: aperturas y problemas (2026-12-20)
+## D-025 — Datos de Lichess: aperturas y problemas (2026-12-20)
 - **Aperturas:** `src/data/openings.json` sale de `lichess-org/chess-openings` (CC0, dominio público): 3.865 aperturas indexadas por posición (FEN sin contadores), así se reconocen aunque se llegue por otro orden de jugadas. Nombres en inglés tal como vienen (traducirlos a medias quedaba raro). Se carga aparte (~63 KB comprimido) solo cuando hay jugadas.
 - **Problemas:** `src/data/puzzles.json` sale de la base de problemas de Lichess (`database.lichess.org`, CC0): 3.014 problemas de 400 a 2600 de rating, ~136 por cada tramo de 100, solo los populares (popularidad ≥ 85, ≥ 500 partidas jugadas, desviación ≤ 90, ≤ 8 jugadas). Se leyó el archivo en streaming y se cortó la descarga al tener suficientes; no se guardó el original. Todos se validaron con chess.js.
 - Los scripts que generan los datos no están en el repositorio (eran de un solo uso); se pueden regenerar con los mismos filtros.
