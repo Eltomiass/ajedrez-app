@@ -5,13 +5,25 @@ import { Capacitor } from '@capacitor/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { listen, listenAll, speak, stopSpeaking } from './speech';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const listeners: Record<string, (data: any) => void> = vi.hoisted(() => ({}));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => true) } }));
 vi.mock('@capacitor-community/speech-recognition', () => ({
   SpeechRecognition: {
     available: async () => ({ available: true }),
     checkPermissions: async () => ({ speechRecognition: 'prompt' }),
     requestPermissions: vi.fn(async () => ({ speechRecognition: 'granted' })),
-    start: vi.fn(async () => ({ matches: [' e cuatro ', 'e4'] })),
+    // Simula el iPhone: los resultados llegan como "parciales" y luego se apaga el micrófono.
+    start: vi.fn(async () => {
+      listeners.partialResults?.({ matches: [' e cuatro ', 'e4'] });
+      listeners.listeningState?.({ status: 'stopped' });
+    }),
+    stop: vi.fn(async () => {}),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    addListener: vi.fn(async (name: string, fn: (data: any) => void) => {
+      listeners[name] = fn;
+      return { remove: async () => { delete listeners[name]; } };
+    }),
   },
 }));
 vi.mock('@capacitor-community/text-to-speech', () => ({
@@ -27,7 +39,7 @@ it('pide permiso y usa español de México para dictar y leer sin emojis', async
   expect(await listenAll()).toEqual(['e cuatro','e4']);
   expect(SpeechRecognition.requestPermissions).toHaveBeenCalledOnce();
   expect(SpeechRecognition.start).toHaveBeenCalledWith({
-    language: 'es-MX', maxResults: 3, partialResults: false, popup: false,
+    language: 'es-MX', maxResults: 3, partialResults: true, popup: false,
   });
   await speak('Ve a e4 👀');
   expect(TextToSpeech.speak).toHaveBeenCalledWith({ text: 'Ve a e4', lang: 'es-MX', rate: 1 });

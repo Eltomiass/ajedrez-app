@@ -32,7 +32,11 @@ async function ask(prompt: string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const subs: Promise<{ remove: () => Promise<void> }>[] = [];
     const done = (fn: () => void) => { subs.forEach((s) => s.then((h) => h.remove()).catch(() => {})); fn(); };
-    subs.push(CapgoLLM.addListener('textFromAi', (e) => { if (e.chatId === id) text += e.text; }));
+    // Apple manda el texto acumulado en cada trozo (no solo lo nuevo): si el trozo ya incluye lo anterior, lo reemplaza.
+    subs.push(CapgoLLM.addListener('textFromAi', (e) => {
+      if (e.chatId !== id) return;
+      text = e.text.startsWith(text) ? e.text : text + e.text;
+    }));
     subs.push(CapgoLLM.addListener('aiFinished', (e) => { if (e.chatId === id) done(() => resolve(text)); }));
     subs.push(CapgoLLM.addListener('generationError', (e: { chatId?: string; error?: string }) => {
       if (!e.chatId || e.chatId === id) done(() => reject(new Error(e.error ?? 'Error de la IA')));

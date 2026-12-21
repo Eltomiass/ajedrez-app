@@ -2,7 +2,10 @@ import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Capacitor } from '@capacitor/core';
 
-const lang = 'es-MX';
+/** Idioma de la voz: 'es-MX' (español) o 'en-US' (inglés). */
+export type VoiceLang = 'es-MX' | 'en-US';
+let lang: VoiceLang = 'es-MX';
+export function setVoiceLang(value: VoiceLang) { lang = value; }
 const unavailable = 'El reconocimiento de voz no está disponible. Escribe tu jugada.';
 const retry = 'No pude oírte. Revisa el permiso del micrófono o escribe tu jugada.';
 type Recognizer = new () => {
@@ -24,10 +27,35 @@ async function nativeMatches(signal?: AbortSignal) {
   signal?.throwIfAborted();
   const stop = () => { void SpeechRecognition.stop().catch(() => {}); };
   signal?.addEventListener('abort', stop);
+  // En iPhone el plugin solo entrega el resultado final cuando se apaga el micrófono, así que escuchamos
+  // resultados parciales y apagamos nosotros: 1,3 s de silencio tras la última palabra (máximo 10 s).
+  let latest: string[] = [];
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  let finish: () => void = () => {};
+  const done = new Promise<void>(resolve => { finish = resolve; });
+  const cap = setTimeout(() => finish(), 10000);
+  const partial = await SpeechRecognition.addListener('partialResults', (data: { matches?: string[] }) => {
+    if (data.matches?.length) latest = data.matches;
+    clearTimeout(silence);
+    silence = setTimeout(() => finish(), 1300);
+  });
+  const state = await SpeechRecognition.addListener('listeningState', (data: { status: string }) => {
+    if (data.status === 'stopped') finish();
+  });
+  signal?.addEventListener('abort', finish);
   try {
-    const result = await SpeechRecognition.start({ language: lang, maxResults: 3, partialResults: false, popup: false });
-    return result.matches ?? [];
-  } finally { signal?.removeEventListener('abort', stop); }
+    await SpeechRecognition.start({ language: lang, maxResults: 3, partialResults: true, popup: false });
+    await done;
+    return latest;
+  } finally {
+    clearTimeout(cap);
+    clearTimeout(silence);
+    signal?.removeEventListener('abort', stop);
+    signal?.removeEventListener('abort', finish);
+    await partial.remove().catch(() => {});
+    await state.remove().catch(() => {});
+    await SpeechRecognition.stop().catch(() => {});
+  }
 }
 
 function webMatches(signal?: AbortSignal) {
