@@ -18,6 +18,7 @@ import { useChessGame } from './useChessGame';
 import { usePersistentGame } from './usePersistentGame';
 import { Logo } from './Logo';
 import { ResultBoard, type Ending } from './ResultToast';
+import { useOpeningName } from './useOpeningName';
 import './game.css';
 
 const sides = { w: 'blancas', b: 'negras' };
@@ -72,6 +73,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const { snapshot, game, play, undo, reset, load } = useChessGame();
   const persist = usePersistentGame(game, snapshot, load);
   const { history, turn, status, fen } = snapshot;
+  const opening = useOpeningName(useMemo(() => history.map(m => m.fenAfter), [history]));
   const [orientation, setOrientation] = useState<Color>('w');
   const [mode, setMode] = useState<Mode>();
   const [preferences, setPreferences] = useState(options());
@@ -364,6 +366,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
         finish(mode.userColor, 'abandono');
       }}>Abandonar</button>}
       {bot && finished && id && <button onClick={() => onReview(id)}>Analizar esta partida</button>}
+      {opening && <p className="opening-name" aria-live="polite">📖 {opening}</p>}
       <MoveList history={history} />
     </aside>
     {setup && <NewGameDialog initial={preferences} close={() => setSetup(false)} begin={begin} />}

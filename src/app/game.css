@@ -158,3 +158,5 @@
 .game aside .radar[aria-pressed=true] { background: #9b2331; color: white; }
 .settings .game-switch { display: flex; gap: 10px; align-items: center; min-height: 46px; }
 .game-switch input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+
+.opening-name { margin: 4px 0 0; font-size: .85rem; opacity: .85; text-align: center; overflow-wrap: anywhere; }

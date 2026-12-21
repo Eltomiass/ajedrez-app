@@ -3,3 +3,4 @@ export * from './types';
 export * from './tactics';
 export * from './clock';
 export * from './spokenMove';
+export * from './openingName';
