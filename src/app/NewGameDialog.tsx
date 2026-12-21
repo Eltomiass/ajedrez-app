@@ -5,7 +5,10 @@ import { villainPortrait } from '../themes/villains';
 import { MaiaElo } from './MaiaElo';
 import type { Options } from './newGameOptions';
 
-export function NewGameDialog({ initial, close, begin }: {
+export function NewGameDialog({ initial, close, begin, fromPosition, busy, error }: {
+  fromPosition?: boolean;
+  busy?: boolean;
+  error?: string;
   initial: Options;
   close(): void;
   begin(value: Options): void;
@@ -13,15 +16,17 @@ export function NewGameDialog({ initial, close, begin }: {
   const [value, setValue] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog className="new-game" ref={dialog} aria-labelledby="new-title" onClose={close}>
+  return <dialog className="new-game" ref={dialog} aria-labelledby="new-title" onClose={close}
+    onCancel={event => { if (busy) event.preventDefault(); }}>
     <h2 id="new-title">Nueva partida</h2>
     <form className="setup" onSubmit={event => { event.preventDefault(); begin(value); }}>
-      <label>Modo
+      {fromPosition && <strong>Desde esta posición · Juegas con {value.userColor === 'w' ? 'blancas' : 'negras'}</strong>}
+      {!fromPosition && <label>Modo
         <select value={value.mode} onChange={e => setValue({ ...value, mode: e.target.value as Options['mode'] })}>
           <option value="local">Dos jugadores (mismo dispositivo)</option>
           <option value="bot">Contra la máquina</option>
         </select>
-      </label>
+      </label>}
       {value.mode === 'bot' && <>
         <label>Tipo de rival
           <select value={value.engine} onChange={e => setValue({ ...value, engine: e.target.value as Options['engine'] })}>
@@ -46,11 +51,11 @@ export function NewGameDialog({ initial, close, begin }: {
             </label>
           ))}
         </div>}
-        <label>Tu color
+        {!fromPosition && <label>Tu color
           <select value={value.userColor} onChange={e => setValue({ ...value, userColor: e.target.value as Options['userColor'] })}>
             <option value="w">Blancas</option><option value="b">Negras</option><option value="random">Al azar</option>
           </select>
-        </label>
+        </label>}
       </>}
       <label>Reloj
         <select value={value.timeControl} onChange={e => setValue({ ...value, timeControl: e.target.value })}>
@@ -58,8 +63,9 @@ export function NewGameDialog({ initial, close, begin }: {
           {TIME_CONTROLS.map(tc => <option key={tc.label}>{tc.label}</option>)}
         </select>
       </label>
-      <button type="button" onClick={close}>Cancelar</button>
-      <button>Empezar</button>
+      {error && <span role="alert">{error}</span>}
+      <button type="button" disabled={busy} onClick={close}>Cancelar</button>
+      <button disabled={busy}>Empezar</button>
     </form>
   </dialog>;
 }

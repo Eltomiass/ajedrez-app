@@ -211,6 +211,20 @@ export function AppearancePage({ onBack }: { onBack: () => void }) {
               </button>)}
           </div>
         </section>
+        <section>
+          <h2>Durante la partida</h2>
+          {([
+            ['blunderAlerts', 'Avisarme antes de un error (¿Estás seguro?)'],
+            ['chatter', 'Rivales parlanchines'],
+            ['sounds', 'Sonidos'],
+            ['vibration', 'Vibración'],
+          ] as const).map(([key, label]) =>
+            <label key={key} className="game-switch">
+              <input type="checkbox" role="switch" checked={appearance[key]}
+                onChange={event => updateAppearance({ [key]: event.target.checked })} />
+              {label}
+            </label>)}
+        </section>
         <BoardOptions />
         <PieceOptions />
         <PieceUpload />

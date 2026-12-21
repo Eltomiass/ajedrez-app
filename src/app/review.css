@@ -1,6 +1,7 @@
 .review header { overflow-wrap: anywhere; }
 .review header p { color: #bfceda; margin: 6px 0 0; }
 .review .board { touch-action: auto; }
+.review-tools { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px; }
 .review-controls { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; gap: 6px; }
 .review .moves ol {
   display: grid;

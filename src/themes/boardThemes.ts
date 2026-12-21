@@ -44,6 +44,10 @@ export const DEFAULT_APPEARANCE: Appearance = {
   boardThemeId: BOARD_THEMES[0].id,
   pieceSetId: 'glyph',
   showCoordinates: true,
+  sounds: true,
+  vibration: true,
+  blunderAlerts: true,
+  chatter: true,
 };
 
 /** Colores efectivos según lo elegido (tema incluido o colores propios). */

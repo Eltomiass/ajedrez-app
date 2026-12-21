@@ -30,7 +30,7 @@ export function App() {
     if (view === 'exercises') return <ExercisesPage onBack={showGames} onReview={review} />;
     if (view === 'stats') return <StatsPage onBack={showGames} />;
     if (view === 'import') return <ImportPage onBack={showGames} />;
-    if (typeof view === 'object') return <ReviewPage {...view} onBack={showGames} />;
+    if (typeof view === 'object') return <ReviewPage {...view} onBack={showGames} onPlay={showGame} />;
     if (view === 'games') return <GamesPage links={links} onBack={showGame} onOpen={showGame}
       onShowImport={() => setView('import')} onReview={review} />;
     return <>

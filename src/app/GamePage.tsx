@@ -1,6 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { botMove } from '../engine/bot';
-import { parseUci, type Color, type GameSnapshot, type MoveInput } from '../game';
+import { blunderWarning, parseUci, threats, type Color, type GameSnapshot, type MoveInput } from '../game';
+import { useTheme } from '../themes';
+import { playSound, unlockAudio, vibrate, type Sound } from './feedback';
+import { moveMoment } from '../game/rivalMoment';
+import { useRivalChatter } from './useRivalChatter';
 import { createClock, formatClock, pause, press, start, tick, TIME_CONTROLS, type ClockState } from '../game/clock';
 import { createSavedGame, getSetting, saveGame, setSetting } from '../storage';
 import { getEngine, getMaia, loadMaia, releaseEngine } from './engineService';
@@ -84,7 +88,26 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const { state: maiaState } = useMaiaLoad();
   const thinking = bot && !finished && turn !== mode.userColor;
 
+  const { appearance } = useTheme();
+  const [pending, setPending] = useState<{ input: MoveInput; message: string }>();
+  const [radar, setRadar] = useState(false);
+  const radarColor = bot ? mode.userColor : turn;
+  const attacks = useMemo(() => radar ? threats(fen, radarColor) : [], [radar, fen, radarColor]);
+  const rival = bot && !finished && appearance.chatter ? maia ? 'maia' : mode.level : undefined;
+  const chatter = useRivalChatter(rival, !thinking && !setup, fen, revision);
+
+  function feedback(kind: Sound) {
+    if (appearance.sounds) playSound(kind);
+    if (appearance.vibration) vibrate(kind);
+  }
+
+  function clearHints() {
+    setPending(undefined);
+    setRadar(false);
+  }
+
   function configure(value: Mode) {
+    clearHints();
     setMode(value);
     setOrientation(value.userColor);
     const tc = TIME_CONTROLS.find(t => t.label === value.timeControl);
@@ -128,6 +151,8 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
 
   function finish(loser: Color, reason: 'tiempo' | 'abandono') {
     const winner = loser === 'w' ? 'b' : 'w';
+    clearHints();
+    feedback('end');
     setEnding({ kind: reason, winner });
     if (!persist.current() && mode) persist.open(createSavedGame(game, gameInfo(mode)));
     void persist.finish(winner === 'w' ? '1-0' : '0-1', reason);
@@ -152,11 +177,28 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     return () => window.clearInterval(timer);
   }, [clock?.running, finished]);
 
+  function requestMove(input: MoveInput) {
+    const message = bot && appearance.blunderAlerts && blunderWarning(fen, input);
+    if (message) {
+      setPending({ input, message });
+      feedback('error');
+    } else move(input);
+  }
+
   function move(input: MoveInput) {
     if (finished || game.fen !== fen) return false;
     const now = performance.now();
     const current = advance(now);
-    if (current?.flagged || !play(input)) return false;
+    if (current?.flagged) return false;
+    const played = play(input);
+    if (!played) return false;
+    clearHints();
+    feedback(game.isOver() ? 'end' : played.san.endsWith('+') ? 'check' :
+      played.captured ? 'capture' : played.san.startsWith('O-O') ? 'castle' : 'move');
+    if (rival && mode && !game.isOver()) {
+      const moment = moveMoment(fen, played, mode.userColor);
+      if (moment) chatter.speak(moment);
+    }
     if (current) {
       beforeMoves.current.push(current);
       const next = press(current.running ? current : start(current, turn, now), now);
@@ -212,6 +254,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   }, []);
 
   function begin(input: Options) {
+    if (appearance.sounds) unlockAudio();
     const value = resolveMode(input);
     reset();
     persist.startNew(gameInfo(value));
@@ -234,7 +277,8 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
     else persist.startNew(info);
     setMode(next);
     setFailed(false);
-    Promise.all([setSetting('currentGameMode', next), record && saveGame(record)])
+    setPreferences(next);
+    Promise.all([setSetting('newGameOptions', next), setSetting('currentGameMode', next), record && saveGame(record)])
       .catch(() => setWarning('No se pudo guardar el cambio de rival.'));
   }
 
@@ -242,6 +286,7 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
   const count = undoCount(mode, turn, history.length);
   function takeBack() {
     if (!count || ending) return;
+    clearHints();
     setFailed(false);
     setRevision(n => n + 1);
     let previous;
@@ -279,11 +324,17 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
             {stockfishLabel(mode.level)}
           </strong>
         )}
+        {chatter.line && <span role="status" className="rival-bubble">{chatter.line}</span>}
         {clock && <Clock clock={clock} color={bottom === 'w' ? 'b' : 'w'} />}
       </div>
+      {pending && <div role="alert" className="move-warning">
+        <strong>{pending.message}</strong>
+        <button onClick={() => move(pending.input)}>Jugar igual</button>
+        <button autoFocus onClick={() => setPending(undefined)}>Pensarlo</button>
+      </div>}
       <ResultBoard status={ending ?? status} userColor={mode.userColor} rival={bot ? maia ? 'maia' : mode.level : undefined}>
         <PlayableBoard key={revision} game={game} snapshot={snapshot} orientation={orientation}
-          locked={thinking || finished} play={move} />
+          locked={thinking || finished || !!pending} play={requestMove} arrows={attacks} />
       </ResultBoard>
       {clock && <div className="player-row">{bot && <strong>Tú</strong>}<Clock clock={clock} color={bottom} /></div>}
     </div>
@@ -298,6 +349,12 @@ export function GamePage({ onShowGames, onShowAppearance, onReview, links }: {
         <button disabled={!count || !!ending} onClick={takeBack}>Deshacer</button>
         <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar tablero</button>
       </div>
+      {!finished && <button className="radar" aria-pressed={radar} onClick={() => setRadar(!radar)}>
+        Amenazas 🎯{radar && !attacks.length && ' · Ninguna'}
+      </button>}
+      {radar && <span role="status" className="visually-hidden">
+        {attacks.map(a => a.from + ' ataca ' + a.to).join(', ')}
+      </span>}
       {bot && !finished && <button onClick={() => {
         if (!window.confirm('¿Abandonar esta partida?')) return;
         const now = performance.now();

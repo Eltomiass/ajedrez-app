@@ -5,8 +5,10 @@ import { EvalBar } from '../analysis/EvalBar';
 import { AccuracyPanel, TeacherPanel } from '../analysis/TeacherPanel';
 import { Board, type BoardProps } from '../board/Board';
 import { MAIA_ELOS } from '../engine/maia';
-import { ChessGame, fenAfterLine, parseUci, type Color, type GameSnapshot } from '../game';
-import { getGame, toChessGame, type SavedGame } from '../storage';
+import { ChessGame, fenAfterLine, parseUci, threats, type Color, type GameSnapshot } from '../game';
+import { createSavedGame, getGame, getSetting, saveActiveGame, toChessGame, type SavedGame } from '../storage';
+import { NewGameDialog } from './NewGameDialog';
+import { gameInfo, options, type Options } from './newGameOptions';
 import { MOVE_CLASS_LABEL, MOVE_CLASS_SYMBOL } from '../teacher';
 import { useMaiaPrediction } from './useMaia';
 import { useGameAnalysis } from './useAnalysis';
@@ -19,9 +21,34 @@ interface ReviewPageProps {
   gameId: string;
   initialPly?: number;
   onBack(): void;
+  onPlay(): void;
 }
 
-export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) {
+export function ReviewPage({ gameId, initialPly = 0, onBack, onPlay }: ReviewPageProps) {
+  const [radar, setRadar] = useState(false);
+  const [setup, setSetup] = useState<{ fen: string; initial: Options }>();
+  const [busy, setBusy] = useState(false);
+  const [setupError, setSetupError] = useState('');
+
+  async function prepare(position: GameSnapshot) {
+    setSetupError('');
+    const last = await getSetting('newGameOptions').catch(() => undefined);
+    setSetup({ fen: position.fen, initial: { ...options(last), mode: 'bot', userColor: position.turn } });
+  }
+
+  async function begin(input: Options) {
+    if (!setup || busy) return;
+    setBusy(true);
+    try {
+      const game = new ChessGame(setup.fen);
+      const mode = { ...input, mode: 'bot' as const, userColor: game.turn };
+      await saveActiveGame(createSavedGame(game, gameInfo(mode)), mode);
+      onPlay();
+    } catch {
+      setSetupError('No se pudo guardar la partida. Inténtalo de nuevo.');
+      setBusy(false);
+    }
+  }
   const [data, setData] = useState<{ game: SavedGame; history: GameSnapshot['history'] }>();
   const [error, setError] = useState(false);
   const [orientation, setOrientation] = useState<Color>('w');
@@ -65,7 +92,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-      if (event.target instanceof HTMLSelectElement) return;
+      if (event.target instanceof HTMLSelectElement || (event.target as Element)?.closest?.('dialog')) return;
       const seek = variant ? setStep : setIndex;
       switch (event.key) {
         case 'Home': seek(0); break;
@@ -94,6 +121,8 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
   const move = data?.history[index - 1];
   const fen = variant ? fenAfterLine(variant.fenBefore, line, cursor) : move?.fenAfter ?? data?.game.startFen;
   const position = fen && new ChessGame(fen).snapshot();
+  useEffect(() => setRadar(false), [fen]);
+  const attacks = radar && position ? threats(position.fen, position.turn) : [];
   const engine = useReviewEngine(fen ?? null);
   const game = data?.game;
   const rating = (game?.userColor === 'w' ? game.whiteElo : game?.userColor === 'b' ? game.blackElo : undefined) || 1200;
@@ -137,6 +166,8 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
 
   return (
     <main className="game review">
+      {setup && <NewGameDialog initial={setup.initial} fromPosition busy={busy} error={setupError}
+        close={() => setSetup(undefined)} begin={begin} />}
       <header>
         <Logo />
         <div>
@@ -152,7 +183,8 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
             <div role="img" aria-label={`Tablero desde las ${orientation === 'w' ? 'blancas' : 'negras'} · ${current}`}>
               <div inert>
                 <Board board={position.board} orientation={orientation} selected={null} legalTargets={[]}
-                  arrows={arrows} lastMove={variant ? parseUci(line[cursor - 1] ?? '') : move ?? null}
+                  arrows={radar ? attacks : arrows}
+                  lastMove={variant ? parseUci(line[cursor - 1] ?? '') : move ?? null}
                   checkSquare={position.checkSquare} canDrag={() => false} onMove={() => {}} onSquareClick={() => {}} />
               </div>
             </div>
@@ -164,6 +196,15 @@ export function ReviewPage({ gameId, initialPly = 0, onBack }: ReviewPageProps) 
               <button disabled={cursor === limit} aria-label="Jugada siguiente" onClick={() => seek(cursor + 1)}>▶</button>
               <button disabled={cursor === limit} aria-label="Ir al final" onClick={() => seek(limit)}>⏭</button>
               <button onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>Girar</button>
+            </div>
+            <div className="review-tools">
+              <button disabled={position.status.kind !== 'playing'} onClick={() => prepare(position)}>Jugar desde aquí ▶</button>
+              <button aria-pressed={radar} onClick={() => setRadar(!radar)}>
+                Amenazas 🎯{radar && !attacks.length && ' · Ninguna'}
+              </button>
+              {radar && <span role="status" className="visually-hidden">
+                {attacks.map(a => a.from + ' ataca ' + a.to).join(', ')}
+              </span>}
             </div>
             <div className="review-tabs" role="group" aria-label="Panel del visor">
               {['Profesor', 'Motor', 'Jugadas'].map(name =>

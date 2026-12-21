@@ -1,4 +1,5 @@
 :root {
+  --arrow-threat: #dc122bea;
   --arrow-best: #079443cf;
   --arrow-played: #f04419cf;
   --arrow-alt: #146bf5cf;
@@ -37,6 +38,7 @@
 .square.dark { background: var(--dark-square); color: #fff6dc; }
 .square.last { box-shadow: inset 0 0 0 10cqw var(--highlight); }
 .square.check { background: var(--check); box-shadow: none; }
+.board .square.hanging { box-shadow: inset 0 0 0 .7cqw #da1428, inset 0 0 0 10cqw #ff233d55; }
 .square[aria-pressed=true] { outline: 0.6cqw solid #ffcc38; outline-offset: -0.6cqw; }
 .square:focus-visible { outline: 3px solid #305bfa; outline-offset: -3px; }
 .square small { position: absolute; font-size: inherit; }

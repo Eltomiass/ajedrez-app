@@ -42,7 +42,7 @@
 .turn.b::before { background: #121a23; }
 .game aside { display: flex; flex-direction: column; gap: 1rem; padding-inline: 12px; min-height: 0; }
 .controls, .game form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.game :is(header, aside, dialog, .games-actions) button {
+.game :is(header, aside, dialog, .games-actions, .move-warning) button {
   font: 600 .95rem system-ui;
   color: inherit;
   background: var(--button);
@@ -133,3 +133,28 @@
 .player-row:not(:empty) { min-height: 46px; }
 .player-row .clock { flex: 1; align-items: center; gap: 6px; font-size: .85rem; }
 .player-row .opponent { font-size: .9rem; flex: 1; }
+.player-row { flex-wrap: wrap; }
+.player-row > strong { min-width: 135px; }
+.rival-bubble {
+  flex: 1 1 130px;
+  padding: 7px 10px;
+  margin-block: 4px;
+  border-radius: 12px 12px 12px 2px;
+  background: var(--accent);
+  color: #133731;
+  font-size: .85rem;
+}
+.game .move-warning {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid #ffc088;
+  border-radius: 10px;
+}
+.move-warning strong { grid-column: 1 / -1; color: #ffc088; }
+.game .move-warning button:last-child { background: var(--accent); color: #133731; }
+.game aside .radar[aria-pressed=true] { background: #9b2331; color: white; }
+.settings .game-switch { display: flex; gap: 10px; align-items: center; min-height: 46px; }
+.game-switch input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }

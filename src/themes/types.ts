@@ -46,6 +46,10 @@ export interface Appearance {
   customColors?: BoardColors;
   /** Mostrar coordenadas en el borde del tablero. */
   showCoordinates: boolean;
+  sounds: boolean;
+  vibration: boolean;
+  blunderAlerts: boolean;
+  chatter: boolean;
 }
 
 export function pieceKey(color: Color, type: PieceType): PieceKey {

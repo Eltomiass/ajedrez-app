@@ -6,7 +6,7 @@ import { pieceLabel, renderPiece } from './pieces';
 import './board.css';
 
 export interface BoardProps {
-  arrows?: { from: Square; to: Square; color?: 'best' | 'played' | 'alt' }[];
+  arrows?: { from: Square; to: Square; color?: 'best' | 'played' | 'alt' | 'threat' }[];
   board: GameSnapshot['board'];
   orientation: Color;
   selected: Square | null;
@@ -38,13 +38,15 @@ export function Board({
         const target = legalTargets.includes(square);
         const capture = target && (piece || captureTargets.includes(square));
         const moving = drag?.from === square;
+        const hanging = arrows.some(a => a.color === 'threat' && a.to === square);
         const classes = [
+          hanging && 'hanging',
           'square', (index + Math.floor(index / 8)) % 2 ? 'dark' : 'light',
           (lastMove?.from === square || lastMove?.to === square) && 'last',
           checkSquare === square && 'check', target && (capture ? 'capture' : 'target'),
         ].filter(Boolean).join(' ');
         const label = [square, piece && pieceLabel(piece), target && (capture ? 'captura' : 'destino legal'),
-          checkSquare === square && 'en jaque'].filter(Boolean).join(', ');
+          hanging && 'en peligro', checkSquare === square && 'en jaque'].filter(Boolean).join(', ');
 
         return (
           <button key={square} data-square={square} className={classes}

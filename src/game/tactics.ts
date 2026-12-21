@@ -1,5 +1,5 @@
 import { Chess, type Square as CjsSquare } from 'chess.js';
-import type { Color, PieceType, Square } from './types';
+import type { Color, MoveInput, PieceType, Square } from './types';
 
 /**
  * Herramientas tácticas sobre una posición (FEN). Las usa el modo profesor para explicar
@@ -72,6 +72,36 @@ export function hangingPieces(fen: string, color: Color): LocatedPiece[] {
     if (!defenders.length || cheapest < PIECE_VALUE[p.type]) out.push(p);
   }
   return out.sort((a, b) => PIECE_VALUE[b.type] - PIECE_VALUE[a.type]);
+}
+
+export function threats(fen: string, color: Color) {
+  const chess = load(fen);
+  return hangingPieces(fen, color).flatMap(({ square, type }) => {
+    const defended = chess.attackers(square as CjsSquare, color).length > 0;
+    return chess.attackers(square as CjsSquare, opp(color))
+      .filter(from => !defended || (PIECE_VALUE[chess.get(from)!.type] || 100) < PIECE_VALUE[type])
+      .map(from => ({ from, to: square, color: 'threat' as const }));
+  });
+}
+
+export function blunderWarning(fenBefore: string, move: MoveInput): string | null {
+  const played = applyUci(fenBefore, move.from + move.to + (move.promotion ?? ''));
+  if (!played || played.san.endsWith('#')) return null;
+  const before = hangingPieces(fenBefore, played.color);
+  const gain = played.captured ? PIECE_VALUE[played.captured] : 0;
+  const risk = hangingPieces(played.fenAfter, played.color).find(({ square, type }) => {
+    if (PIECE_VALUE[type] < 3 || gain >= PIECE_VALUE[type]) return false;
+    // Seguir la misma pieza aunque se haya desplazado (incluida la torre del enroque).
+    let origin = square === played.to ? played.from : square;
+    if (played.san.startsWith('O-O') && type === 'r') {
+      const long = played.san.startsWith('O-O-O');
+      if (square[0] === (long ? 'd' : 'f')) origin = (long ? 'a' : 'h') + square[1];
+    }
+    return !before.some(p => p.square === origin && p.type === type);
+  });
+  if (!risk) return null;
+  const defended = load(played.fenAfter).attackers(risk.square as CjsSquare, played.color).length;
+  return `¿Seguro? Tu ${PIECE_NAME[risk.type]} de ${risk.square} quedaría ${defended ? 'en peligro' : 'sin defensa'}.`;
 }
 
 /** Piezas del rival (de `victimColor`) que ataca la pieza situada en `from`. */

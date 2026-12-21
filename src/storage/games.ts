@@ -10,6 +10,19 @@ export async function saveGame(game: SavedGame): Promise<SavedGame> {
   return toSave;
 }
 
+/** El visor abre una copia independiente, incluso antes de la primera jugada. */
+export async function saveActiveGame(game: SavedGame, mode: object) {
+  const tx = (await getDb()).transaction(['games', 'settings'], 'readwrite');
+  const settings = tx.objectStore('settings');
+  await Promise.all([
+    tx.objectStore('games').add(game),
+    settings.put(game.id, 'currentGameId'),
+    settings.put(mode, 'currentGameMode'),
+    settings.put(mode, 'newGameOptions'),
+    tx.done,
+  ]);
+}
+
 export async function getGame(id: string): Promise<SavedGame | undefined> {
   return (await getDb()).get('games', id);
 }
