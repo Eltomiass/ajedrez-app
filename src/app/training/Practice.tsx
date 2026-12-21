@@ -64,13 +64,21 @@ function DailyTask({task,errors,finish}:{task:Task;errors:Exercise[];finish(corr
 }
 
 export function Daily({progress:p,save,errors,puzzles,replace}:{replace(ex:Exercise):void} & Pool) {
-  const date = new Date(), day = dayKey(date);
+  // La fecha se actualiza al volver a la app y cada minuto (por si cruza la medianoche).
+  const [date, setDate] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setDate(new Date());
+    const id = setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  const day = dayKey(date);
   const session = p.session?.day===day ? p.session : null;
   const complete = p.days.includes(day);
   const month = calendar(date);
   const [warning,setWarning] = useState('');
   function finish(correct:boolean,ex?:Exercise) {
-    if (!session) return;
+    if (!session || session.day !== dayKey(new Date())) { setDate(new Date()); return; }
     const step = session.step+1;
     if (ex) {
       const next = recordAttempt(ex,correct);

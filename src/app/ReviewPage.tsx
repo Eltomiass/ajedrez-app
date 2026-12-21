@@ -93,7 +93,8 @@ export function ReviewPage({ gameId, initialPly = 0, onBack, onPlay }: ReviewPag
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-      if (event.target instanceof HTMLSelectElement || (event.target as Element)?.closest?.('dialog')) return;
+      const target = event.target as HTMLElement | null;
+      if (target instanceof HTMLSelectElement || target?.closest?.('dialog, input, textarea, [contenteditable]')) return;
       const seek = variant ? setStep : setIndex;
       switch (event.key) {
         case 'Home': seek(0); break;
@@ -249,7 +250,7 @@ export function ReviewPage({ gameId, initialPly = 0, onBack, onPlay }: ReviewPag
             <AdvantageGraph positions={positions} total={total} index={index} moves={review?.moves} onJump={jump} />
             {tab === 'Profesor' && state.status === 'done' && <>
               <AccuracyPanel review={state.review} color={data.game.userColor} />
-              <ReviewCoachChat review={state.review} me={data.game.userColor ?? 'w'}
+              <ReviewCoachChat review={state.review} me={data.game.userColor}
                 result={data.game.result as '1-0' | '0-1' | '1/2-1/2' | '*'} onJump={jump} />
               {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
                 'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
