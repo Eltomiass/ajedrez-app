@@ -12,6 +12,7 @@ import { gameInfo, options, type Options } from './newGameOptions';
 import { MOVE_CLASS_LABEL, MOVE_CLASS_SYMBOL } from '../teacher';
 import { useMaiaPrediction } from './useMaia';
 import { useGameAnalysis } from './useAnalysis';
+import { ReviewCoachChat } from './ReviewCoachChat';
 import { gameDate, playersLabel, resultLabel } from './gamesFormat';
 import { Logo } from './Logo';
 import './game.css';
@@ -248,6 +249,8 @@ export function ReviewPage({ gameId, initialPly = 0, onBack, onPlay }: ReviewPag
             <AdvantageGraph positions={positions} total={total} index={index} moves={review?.moves} onJump={jump} />
             {tab === 'Profesor' && state.status === 'done' && <>
               <AccuracyPanel review={state.review} color={data.game.userColor} />
+              <ReviewCoachChat review={state.review} me={data.game.userColor ?? 'w'}
+                result={data.game.result as '1-0' | '0-1' | '1/2-1/2' | '*'} onJump={jump} />
               {state.newExercises > 0 && <p role="status">{state.newExercises === 1 ?
                 'Se creó 1 ejercicio' : `Se crearon ${state.newExercises} ejercicios`} con tus errores.</p>}
             </>}
