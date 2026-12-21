@@ -4,6 +4,19 @@ Entradas más recientes arriba. Formato: fecha — quién — hice / falta / ojo
 
 ---
 
+## 2026-12-20 — Codex — F9-07 a F9-12
+- Creé el centro de entrenamiento en `src/app/training/` y la lógica con pruebas en `src/training/`. Queda conectar el menú. Desde `src/app/App.tsx`, importar `import { TrainingHub } from './training/TrainingHub';`, añadir `'training'` al tipo de vista y un botón «Entrenamiento» que llame a `setView('training')`. En `renderPage()` usar `if (view === 'training') return <TrainingHub onBack={showGame} onReviewGame={review} />;`. El componente importa su CSS, usa el ThemeProvider existente y llama a `review(gameId, initialPly)` desde las desviaciones.
+- El diario dura unos cinco minutos, sin cuenta atrás. Guarda el avance, días, islas, récords, finales y repertorio en localStorage bajo `daily-training`. Los intentos de errores se actualizan en IndexedDB. Si faltan errores vencidos, se sustituyen por tácticas. La visualización y los errores corregidos del mapa se registran desde el diario.
+- La academia usa Stockfish `batch` y 18 posiciones con líneas legales verificadas. El informe compara siete días locales con las tres semanas anteriores y descarta análisis desactualizados. El repertorio trae 12 líneas propias y solo atribuye desviaciones si se conoce el color del usuario.
+- Claude puede añadir `src/data/puzzles.json` como un arreglo de `Puzzle` según `src/training/puzzles.ts`. El FEN precede a la primera jugada rival y las jugadas son UCI. Vite genera la importación dinámica mediante `import.meta.glob` al compilar con el archivo presente. Sin él se usan 15 problemas verificados y los errores personales con jugada previa reconstruible.
+- Pasaron TypeScript, `npm run build`, la compilación aislada del hub y Vitest (250 pruebas en 42 archivos). El recorrido React se probó en jsdom. Queda revisar en un iPhone físico la presentación a 430 px y el motor tras integrar el menú. Sin dependencias nuevas ni commits.
+
+## 2026-12-20 — Codex — F9-01 a F9-06
+- Integré confirmación de errores contra la máquina, radar en partida y visor, comentarios de nueve rivales, Web Audio y vibración nativa. Los cuatro interruptores de Apariencia quedan activos por defecto.
+- «Jugar desde aquí» abre el selector en el visor y crea otra partida desde el FEN mostrado. «Mis errores» incluye el cartel de recompensa y la evolución del Elo contra la máquina.
+- Pasaron TypeScript, la compilación de producción y Vitest (249 pruebas). Probé con IndexedDB simulado la copia de una partida importada, el turno de negras y el guardado tras confirmar.
+- Queda comprobar en un iPhone físico el sonido, las vibraciones y la presentación con reloj a 430 px. El flujo de iOS ya ejecuta `cap sync ios`. Sin instalaciones ni commits. Al integrar cambios paralelos, conservar `onPlay={showGame}` en la ruta del visor.
+
 ## 2026-12-20 — Codex — F8-03
 - Puse el rival y su reloj arriba incluso al girar. Compartí el aviso de seis segundos y la línea de resultado entre partida normal y A ciegas. Hay dos frases por rival, desenlace e idioma.
 - Integré inglés en A ciegas y en los cuatro niveles de la escuela. La preferencia `blindfold-lang` selecciona también la voz. El profesor recibe hechos en el idioma elegido y conserva el filtro de respuestas.

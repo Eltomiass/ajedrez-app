@@ -1,0 +1,90 @@
+.th {
+  --accent: #9de2cd;
+  width: min(100%, 620px);
+  margin: auto;
+  padding: 14px 12px 32px;
+  background: var(--bg);
+  line-height: 1.42;
+}
+.th header {
+  display: grid;
+  grid-template-columns: 46px 1fr 46px;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 18px;
+}
+.th h1 { font: bold clamp(21px, 5.5vw, 30px) Georgia, serif; margin: 0; }
+.th h2 { font-size: 1.1rem; margin: 0; }
+.th p { margin: 0; }
+.th-content, .th section, .th label { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.th section { background: var(--panel); border-radius: 18px; padding: 16px; }
+.th :is(button:not(.square),select) {
+  min-height: 46px;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  padding: 9px;
+  background: var(--button);
+  color: inherit;
+  font: 600 1rem system-ui;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.th button:disabled { opacity: .65; cursor: default; }
+.th :is(button:not(.square),select):focus-visible { outline: 3px solid var(--accent); }
+.th button.th-primary { background: var(--accent); color: #0c332d; }
+.th header button { font-size: 22px; padding: 4px; }
+.th header button.app-logo { background: transparent; padding: 0; border: 0; }
+.th .app-logo span { display: none; }
+.th b, .th strong { color: var(--accent); }
+.th progress { width: 100%; accent-color: var(--accent); }
+.th-board { width: min(100%, 65svh); margin: auto; }
+.th dialog { background: var(--panel); color: inherit; border-radius: 14px; }
+.th dialog form { display: grid; gap: 8px; margin-top: 12px; }
+.th dialog .piece-sample { display: inline-block; width: 32px; vertical-align: middle; }
+.th-menu { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.th .th-menu button {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  background: linear-gradient(145deg, #99fedd0d, transparent),var(--panel);
+  padding-block: 20px;
+}
+.th-menu span { font: 38px Georgia,serif; color: var(--accent); }
+.th-menu button:first-child { border-color: var(--accent); }
+.th-menu button:active { background: var(--button); }
+.th :not(.square) > small { display: block; font-weight: 400; opacity: .86; }
+.th-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; text-align: center; }
+.th-bar { height: 6px; background: var(--track); margin-top: 8px; border-radius: 4px; }
+.th-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.th-calendar { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; gap: 3px; }
+.th-calendar span { border-radius: 10px; padding: 6px 0; font-size: .875rem; }
+.th-calendar [data-done=true] { background: var(--accent); color: #0c332d; }
+.th-calendar [aria-current] { outline: 2px solid var(--accent); }
+.th-win { text-align: center; background-image: radial-gradient(ellipse at top,#31d9b136,transparent); }
+.th-win strong { font-size: 2rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .th-win strong { animation: th-celebrate .65s ease-out; }
+  @keyframes th-celebrate { 0% { transform: scale(.65); } 70% { transform: scale(1.14); } }
+}
+.th-sea {
+  position: relative;
+  width: min(100%,420px);
+  margin: auto;
+  background: linear-gradient(155deg,#086781,#0c416a 58%,#092b52);
+  border-radius: 20px;
+}
+.th-sea svg { width: 100%; display: block; }
+.th .th-sea button {
+  position: absolute;
+  width: 48%;
+  transform: translate(-50%,-32%);
+  background: transparent;
+  font-size: clamp(12px,3.6vw,16px);
+  color: white;
+  border: none;
+  text-shadow: 0 1px 3px #001725;
+  padding: 0;
+}
+.th-sea button span { display: block; font-size: 26px; margin-bottom: 6px; }
+.th-sea button[aria-pressed=true] { outline: 2px solid #ffda80; }
+.th-sea button:disabled { opacity: .88; }

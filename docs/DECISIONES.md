@@ -100,3 +100,9 @@ Vitest usa hilos por defecto porque el sandbox de Windows impide iniciar proceso
 - `ResultBoard` usa el estado de la partida o el ganador explícito por tiempo o abandono. El color del usuario determina el resultado y la posición de los relojes contra la máquina aunque cambie la orientación.
 - La frase se elige al montar el aviso. El resumen final del profesor se reserva para la voz para evitar duplicar el resultado en el chat.
 - El idioma se guarda aparte del progreso de la escuela. La sesión usa español por defecto y comparte el filtrado de jugadas legales y la validación del profesor en ambos idiomas.
+
+## D-024 · Asistencia, posiciones del visor y recompensa (Codex, 2026-12-20)
+- El aviso y el radar comparten `hangingPieces`. El visor muestra las amenazas contra el bando al turno y sustituye temporalmente las flechas del motor para evitar superposiciones.
+- La partida no mantiene una evaluación en vivo. El rival comenta al cruzar una diferencia de cuatro puntos de material. Las preferencias se mezclan con los valores de Apariencia existentes.
+- Desde el visor se guarda una copia independiente, incluso sin jugadas, en una transacción con los ajustes de partida activa. Así se conserva el FEN al salir antes de mover y al cancelar el diálogo sigue intacta la partida anterior.
+- El cartel vive en Mis errores para conservar la rejilla del inicio. El Elo se recalcula por fecha de creación desde 800 con K=32, conservando decimales entre partidas. La cifra visible redondeada se multiplica por un millón de berries.

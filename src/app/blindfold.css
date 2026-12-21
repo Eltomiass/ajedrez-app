@@ -1,4 +1,4 @@
-.play-actions .blind-link { grid-column: 1 / -1; color: var(--accent); }
+.play-actions :is(.blind-link, .training-link) { color: var(--accent); }
 .play-header::after {
   content: '';
   grid-column: 1 / -1;

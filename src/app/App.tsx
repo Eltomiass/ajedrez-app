@@ -8,9 +8,10 @@ import { ImportPage } from './ImportPage';
 import { ReviewPage } from './ReviewPage';
 import { StatsPage } from './StatsPage';
 import { HomeContext } from './Logo';
+import { TrainingHub } from './training/TrainingHub';
 import './training.css';
 
-type View = 'blindfold' | 'game' | 'games' | 'appearance' | 'import' | 'exercises' | 'stats'
+type View = 'blindfold' | 'training' | 'game' | 'games' | 'appearance' | 'import' | 'exercises' | 'stats'
   | { name: 'review'; gameId: string; initialPly?: number };
 
 export function App() {
@@ -27,6 +28,7 @@ export function App() {
 
   function renderPage() {
     if (view === 'blindfold') return null;
+    if (view === 'training') return <TrainingHub onBack={showGame} onReviewGame={review} />;
     if (view === 'exercises') return <ExercisesPage onBack={showGames} onReview={review} />;
     if (view === 'stats') return <StatsPage onBack={showGames} />;
     if (view === 'import') return <ImportPage onBack={showGames} />;
@@ -36,7 +38,8 @@ export function App() {
     return <>
       <div hidden={view !== 'game'}>
         <GamePage onReview={review} onShowGames={showGames} onShowAppearance={() => setView('appearance')}
-          links={<>{links}<button className="blind-link" onClick={showBlindfold}>A ciegas 🎧</button></>} />
+          links={<>{links}<button className="blind-link" onClick={showBlindfold}>A ciegas 🎧</button>
+            <button className="training-link" onClick={() => setView('training')}>Entrenamiento 🏴‍☠️</button></>} />
       </div>
       {view === 'appearance' && <AppearancePage onBack={showGame} />}
     </>;

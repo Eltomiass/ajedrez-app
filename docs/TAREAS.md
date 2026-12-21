@@ -8,6 +8,18 @@ Formato: `[ID] descripción — responsable`. Mover entre secciones al tomar/ter
 ## En curso
 
 ## Hecho
+- [F9-07] Entrenamiento diario, racha y calendario — **Codex**
+- [F9-08] Academia de finales contra Stockfish — **Codex**
+- [F9-09] Mapa Grand Line e insignias — **Codex**
+- [F9-10] Informe semanal y recomendaciones — **Codex**
+- [F9-11] Supervivencia táctica y problemas de reserva — **Codex**
+- [F9-12] Repertorio, variantes, repaso y desviaciones — **Codex**
+- [F9-01] Aviso de error — **Codex**
+- [F9-02] Radar de amenazas — **Codex**
+- [F9-03] Rivales parlanchines — **Codex**
+- [F9-04] Sonidos y vibración — **Codex**
+- [F9-05] Jugar desde aquí — **Codex**
+- [F9-06] Mi recompensa — **Codex**
 - [F8-03] Rival arriba, frases de final, aviso flotante de resultado e inglés en A ciegas — **Codex**
 - [F8-02] Pantalla A ciegas, deslizamiento y escuela — **Codex**
 - [F7-03] Encabezado simétrico y selector de niveles con fichas — **Codex**
